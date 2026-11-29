@@ -40,3 +40,8 @@ Snare Studies adds single-line reading, sticking, measured rudiments, additional
 ## v1.0.0-rc.7
 
 See [RC7_IMPROVEMENTS.md](RC7_IMPROVEMENTS.md) for the six integrated drummer workflow improvements, supported scope and verification limits.
+
+
+## rc10 update
+
+See [RC10_IMPROVEMENTS.md](RC10_IMPROVEMENTS.md) for the complete score-to-practice workflow, supported formats/rhythms and practical limits. GitHub Full Tests and Deploy remain manual-only. The rc10 upgrade adds fflate; upload package.json and package-lock.json together with every listed source file.

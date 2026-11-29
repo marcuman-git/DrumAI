@@ -1,7 +1,7 @@
 {
   "name": "drummaster-ai",
   "private": true,
-  "version": "1.0.0-rc.9",
+  "version": "1.0.0-rc.10",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -22,6 +22,7 @@
     "clsx": "^2.1.1",
     "cors": "^2.8.6",
     "express": "^5.3.0",
+    "fflate": "^0.8.3",
     "framer-motion": "^14.5.0",
     "idb": "^8.0.4",
     "idb-keyval": "^6.3.0",

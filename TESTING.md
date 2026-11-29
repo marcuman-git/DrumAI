@@ -37,3 +37,8 @@ See [RC7_IMPROVEMENTS.md](RC7_IMPROVEMENTS.md) for the six integrated drummer wo
 
 
 All three GitHub Actions workflows are manual-only (`workflow_dispatch`). After uploading the complete release, open Actions, select Fast Checks or Full Tests, and click Run workflow. Start deployment separately when ready. Future releases must preserve manual-only triggers.
+
+
+## rc10 update
+
+See [RC10_IMPROVEMENTS.md](RC10_IMPROVEMENTS.md) for the complete score-to-practice workflow, supported formats/rhythms and practical limits. GitHub Full Tests and Deploy remain manual-only. The rc10 upgrade adds fflate; upload package.json and package-lock.json together with every listed source file.
