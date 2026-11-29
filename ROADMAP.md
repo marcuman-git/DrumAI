@@ -551,3 +551,8 @@ Later conversion version assignments remain provisional until recognition valida
 - New single-line score separates written durations from actual attacks; precise schedule, lead reversal, targets/ladder, cancellation and zero-volume checks. Clean rounds require confirmation and belong to study/tempo/lead; full backup includes progress. Compatible2/4/4/4 studies transfer as reviewed chart events. Song-chart meter/schema remain unchanged.
 - New supplied-book known-coordinate checks:10/12 repeated-scale quarter values resolve; two remain uncertain. Three three-beam short-note cases require explicit Thirty-second review.14-study silent preview verified.
 -585 tests across167 files, build and existing source guards pass; lint0 errors/32 existing warnings. Browser launch blocked by missing Linux libraries; physical technique/input/audio checks remain manual. Full scope/further priorities in SNARE_STUDIES.md.
+
+
+## v1.0.0-rc.7
+
+See [RC7_IMPROVEMENTS.md](RC7_IMPROVEMENTS.md) for the six integrated drummer workflow improvements, supported scope and verification limits.

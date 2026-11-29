@@ -39,3 +39,8 @@ Install the complete rc5 file set over complete rc4. The update includes the com
 5. Open Edit and import. Import a multi-part MusicXML score, select Drums, preview and confirm. Compare its notation and playback audit with the source. Recheck pickup/tie/count-in and deliberate grace strokes.
 6. Open Analyze PDF / source tools for image-based review. Source navigation must open the matching local PDF and retain its review context. Uncertain candidates still need correction before import.
 7. Run unit tests, build and the browser suite on GitHub after every file is uploaded. Test mobile scrolling/keyboard focus, muted/solo kit voices, Loop/Stop, microphone/MIDI calibration and offline reopening on your devices.
+
+
+## v1.0.0-rc.7
+
+See [RC7_IMPROVEMENTS.md](RC7_IMPROVEMENTS.md) for the six integrated drummer workflow improvements, supported scope and verification limits.

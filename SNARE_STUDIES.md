@@ -81,3 +81,8 @@ Upload the complete rc6 set over repaired rc5, preserving repository-relative fo
 5. Stop during playback/audio startup, switch module, and hide the tab. No future sounds should remain.
 6. Confirm three clean rounds, try a higher tempo, reverse the lead and reload. Confirm that counts belong to their study/tempo/lead combination. Export/restore a Full App Backup in a separate profile.
 7. Transfer a compatible measured-roll study to Song Practice. Its fine events must preserve20 attacks; unsupported meters must remain blocked from chart transfer.
+
+
+## v1.0.0-rc.7
+
+See [RC7_IMPROVEMENTS.md](RC7_IMPROVEMENTS.md) for the six integrated drummer workflow improvements, supported scope and verification limits.

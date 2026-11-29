@@ -44,3 +44,8 @@ See `DRUMMER_SCORE.md` for the combined score/navigation/import/persistence chan
 ## Rc6 snare studies
 
 See `SNARE_STUDIES.md`:14 original studies, explicit attack expansion, single-line score, additional study meters, clean rounds per tempo/hand, backup and compatible chart transfer.585 unit tests, production build and source guards pass; lint0 errors/32 existing warnings. Book checks resolve10/12 known-coordinate quarter values and retain explicit review for all three thirty-second cases. Browser/device/audio checks remain pending.
+
+
+## v1.0.0-rc.7
+
+See [RC7_IMPROVEMENTS.md](RC7_IMPROVEMENTS.md) for the six integrated drummer workflow improvements, supported scope and verification limits.

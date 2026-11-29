@@ -21,3 +21,11 @@ See `DRUMMER_SCORE.md`. The updated browser regression checks the mobile score, 
 ## Rc6 Snare Studies
 
 Run the full unit/build/browser suites after uploading every file. See `SNARE_STUDIES.md` for meter, roll/grace, cancellation, confirmed-progress, backup and transfer checks. The browser suite now also checks the study player and compound-meter transfer boundary; local launch is blocked by unavailable Linux runtime libraries.
+
+
+## v1.0.0-rc.7
+
+See [RC7_IMPROVEMENTS.md](RC7_IMPROVEMENTS.md) for the six integrated drummer workflow improvements, supported scope and verification limits.
+
+
+All three GitHub Actions workflows are manual-only (`workflow_dispatch`). After uploading the complete release, open Actions, select Fast Checks or Full Tests, and click Run workflow. Start deployment separately when ready. Future releases must preserve manual-only triggers.

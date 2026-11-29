@@ -31,3 +31,8 @@ Playback alignment and the five combined review improvements are described in `P
 Song Practice now opens a continuous drummer score with direct navigation, loop selection, remembered workspace and selected percussion-track MusicXML import. See `DRUMMER_SCORE.md`.
 
 Snare Studies adds single-line reading, sticking, measured rudiments, additional study meters, confirmed progress and compatible Song Practice transfer. See `SNARE_STUDIES.md`.
+
+
+## v1.0.0-rc.7
+
+See [RC7_IMPROVEMENTS.md](RC7_IMPROVEMENTS.md) for the six integrated drummer workflow improvements, supported scope and verification limits.
