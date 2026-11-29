@@ -1,0 +1,8 @@
+import type {SongChart} from './songChartLogic'
+import type {NoteSelection} from './phraseEditing'
+import {selectedPhrase} from './phraseEditing'
+import {chartOffsets,chartTempo} from './meterModel'
+import {createGroovePlayer} from '../groove-library/grooveAudio'
+let active:AudioContext|null=null
+export function stopScoreAudition(){const context=active;active=null;if(context)void context.close()}
+export async function auditionPhrase(chart:SongChart,selection:NoteSelection[]){const notes=selectedPhrase(chart,selection);if(!notes.length)return;await active?.close();const context=new AudioContext();active=context;try{await context.resume();const play=createGroovePlayer(context),offsets=chartOffsets(chart),seconds=(bar:number,step:number)=>{let t=0;for(let i=0;i<bar;i++)t+=(offsets[i+1]-offsets[i])*60/chartTempo(chart,i)/4;return t+step*60/chartTempo(chart,bar)/4},start=Math.min(...notes.map(n=>seconds(n.bar,n.event.step)));let end=0;for(const {bar,event} of notes){const time=seconds(bar,event.step)-start;if(time>60)throw Error('Audition a phrase up to 60 seconds.');for(let i=0;i<(event.roll??1);i++){const at=context.currentTime+.05+time+i*event.duration/(event.roll??1)*60/chartTempo(chart,bar)/4;play(event.instrument,at,event.dynamic===1,event.dynamic===3?.5:.3,event.articulation);if(!i)for(let g=event.grace??0;g>0;g--)play(event.instrument,Math.max(context.currentTime,at-g*.035),true,.1,event.articulation)}end=Math.max(end,time+event.duration*60/chartTempo(chart,bar)/4)}setTimeout(()=>{if(active===context)active=null;void context.close()},(end+.5)*1000)}catch(e){if(active===context)active=null;await context.close();throw e}}

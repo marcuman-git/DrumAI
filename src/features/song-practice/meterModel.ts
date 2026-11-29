@@ -1,6 +1,6 @@
 import type {ChartBar} from './chartKit'
 import type {SongChart} from './songChartLogic'
-export const SCORE_METERS=['2/4','3/4','4/4','5/4','6/8','7/8','9/8','12/8'] as const
+export const SCORE_METERS=['2/4','3/4','4/4','5/4','6/8','7/8','9/8','12/8','2/2','3/2','5/8','6/4','7/4','8/8','10/8','11/8'] as const
 export type ScoreMeter=typeof SCORE_METERS[number]
 export function meterSlots(meter:ScoreMeter){const [n,d]=meter.split('/').map(Number);return n*16/d}
 export function barMeter(bar:ChartBar):ScoreMeter{return bar.meter??(bar.beats===2?'2/4':bar.beats===3?'3/4':bar.beats===5?'5/4':'4/4')}

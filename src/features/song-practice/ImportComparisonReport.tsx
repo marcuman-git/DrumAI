@@ -1,0 +1,4 @@
+import type {SongChart} from './songChartLogic'
+import {scoreImportIssues} from './importComparisonReport'
+import type {ImportIssue} from './importComparisonReport'
+export function ImportComparisonReport({chart,issues=[]}:{chart?:SongChart;issues?:ImportIssue[]}){const all=[...issues,...(chart?scoreImportIssues(chart):[])];return <details className="rounded border p-3"><summary>Import comparison report · {all.length} review items</summary><p>Unresolved source review, unsupported notation and timing issues are collected here. A valid import still needs comparison with the original.</p>{all.length?<ul>{all.map((issue,i)=><li key={i}><strong>{issue.category}:</strong> {issue.detail}</li>)}</ul>:<p>No recorded import or timing issues. This does not certify recognition accuracy.</p>}</details>}

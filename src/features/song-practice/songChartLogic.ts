@@ -1,3 +1,4 @@
+import {validSongStructure} from './songStructure'
 import {SCORE_METERS,barMeter,barSlots,chartTempo} from './meterModel'
 import { validPickup } from './chartPickup'
 import { chartSlots } from './chartMeter'
@@ -10,7 +11,7 @@ import { CHART_INSTRUMENTS, completeBar, notesFor, isCoreInstrument, withoutRevi
 import type { ChartBar, ChartInstrument } from './chartKit'
 export { CHART_INSTRUMENTS, notesFor } from './chartKit'
 export type { ChartBar, ChartInstrument } from './chartKit'
-export interface SongChart { pickupOffset?: number; meter?: import('./meterModel').ScoreMeter | 'mixed'; id: string; title: string; bpm: number; bars: ChartBar[]; review?: ChartReview; mix?: ChartMix; training?: ChartTraining; style?: string; difficulty?: 'Beginner' | 'Intermediate' | 'Advanced' | 'Expert'; countIn?: number; barLabels?: string[]; section?: { start: number; end: number } }
+export interface SongChart { structure?:import('./songStructure').StructurePart[]; pickupOffset?: number; meter?: import('./meterModel').ScoreMeter | 'mixed'; id: string; title: string; bpm: number; bars: ChartBar[]; review?: ChartReview; mix?: ChartMix; training?: ChartTraining; style?: string; difficulty?: 'Beginner' | 'Intermediate' | 'Advanced' | 'Expert'; countIn?: number; barLabels?: string[]; section?: { start: number; end: number } }
 export function chartSection(chart: SongChart) { return chart.section ?? { start: 0, end: chart.bars.length - 1 } }
 const KEY = 'drummaster-song-charts-v1'
 export function blankBar() { return completeBar() }
@@ -25,7 +26,7 @@ export function isSongChart(value: unknown): value is SongChart {
   if (!value || typeof value !== 'object') return false
   const chart = value as SongChart
   return typeof chart.id === 'string' && chart.id.length > 0 && chart.id.length <= 120 && typeof chart.title === 'string' && chart.title.trim().length > 0 && chart.title.length <= 80
-    && Number.isInteger(chart.bpm) && chart.bpm >= 40 && chart.bpm <= 240 && Array.isArray(chart.bars) && chart.bars.length >= 1 && chart.bars.length <= 256
+    && (chart.structure===undefined||validSongStructure(chart.structure,chart.bars?.length??0)) && Number.isInteger(chart.bpm) && chart.bpm >= 40 && chart.bpm <= 240 && Array.isArray(chart.bars) && chart.bars.length >= 1 && chart.bars.length <= 256
     && chart.bars.every((bar, index) => bar && (bar.beats === undefined || [2,3,4,5].includes(bar.beats)) && SCORE_METERS.includes(barMeter(bar)) && (bar.meter===undefined||SCORE_METERS.includes(bar.meter)) && (chart.meter==='mixed'||barMeter(bar)===(chart.meter??'4/4')) && (bar.tempo===undefined||Number.isFinite(bar.tempo)&&bar.tempo>=40&&bar.tempo<=240) && chartTempo(chart,index)>=40&&chartTempo(chart,index)<=240 && validReviewedBar(bar, chart.bars[index - 1]) && CHART_INSTRUMENTS.every((instrument) => (!isCoreInstrument(instrument) && bar[instrument] === undefined) || (Array.isArray(bar[instrument]) && bar[instrument]!.length === Math.max(16,barSlots(bar)) && bar[instrument]!.every((note, step) => Number.isInteger(note) && note >= 0 && note <= 3 && (step < barSlots(bar) || note === 0)))))
     && validPickup(chart)
     && (chart.meter === undefined || [...SCORE_METERS,'mixed'].includes(chart.meter))

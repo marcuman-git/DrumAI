@@ -24,7 +24,7 @@ export function checkReviewedRhythm(events: RhythmEvent[], slots = 16, previousB
 }
 export function reviewedBar(events: RhythmEvent[], slots = 16, previousBar?: ChartBar): ChartBar {
   if (!checkReviewedRhythm(events, slots, previousBar).valid) throw new Error('Resolve missing time and overlaps before confirming.')
-  const bar: ChartBar = { ...completeBar(slots), ...(slots === 8 ? { beats: 2 as const } : slots===12?{beats:3 as const}:slots===20?{beats:5 as const}:slots===16?{}:{meter:(slots===14?'7/8':slots===18?'9/8':'12/8') as import('./meterModel').ScoreMeter}) }
+  const bar: ChartBar = { ...completeBar(slots), ...(slots === 8 ? { beats: 2 as const } : slots===12?{beats:3 as const}:slots===20?{beats:5 as const}:slots===16?{}:{meter:(slots===10?'5/8':slots===14?'7/8':slots===18?'9/8':slots===22?'11/8':slots===28?'7/4':'12/8') as import('./meterModel').ScoreMeter}) }
   for (const event of events) if (event.kind === 'note' && !event.tieFromPrevious) bar[event.instrument]![Math.floor(event.step)] = event.dynamic
   bar.rhythmEvents = events.map(({ instrument, step, duration, kind, dynamic, tieFromPrevious,sourceAnchor,grace,articulation,restOrigin,hand,roll,mark,hairpin,hairpinEnd,endMark }) => ({ instrument, step, duration, kind, dynamic, ...(tieFromPrevious ? { tieFromPrevious } : {}),...(sourceAnchor?{sourceAnchor:{...sourceAnchor}}:{}),...(restOrigin?{restOrigin}:{}),...(grace?{grace}:{}),...(articulation?{articulation}:{}),...(hand?{hand}:{}),...(roll?{roll}:{}),...(mark?{mark}:{}),...(hairpin?{hairpin}:{}),...(hairpinEnd!==undefined?{hairpinEnd}:{}),...(endMark?{endMark}:{}) }))
   return bar

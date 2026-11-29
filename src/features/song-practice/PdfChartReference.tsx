@@ -1,6 +1,7 @@
+import {BatchPdfReview} from './BatchPdfReview'
 import { sourceReferencePage, sourceComparisonPage, type SourceReferenceRequest } from './sourceReferenceNavigation'
 import type { RecognitionDraft } from './notationRecognition'
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react'
 import { PdfRegionSelector } from './PdfRegionSelector'
 import { PdfInspectionPanel } from './PdfInspectionPanel'
 import {SourceCollection} from './SourceCollection'
@@ -19,7 +20,7 @@ export async function validatePdfReference(file: File) {
   if (header !== '%PDF-') throw new Error('This file does not have a valid PDF header.')
 }
 
-export function PdfChartReference({ onDraft, sourceReference, incomingFile }: { incomingFile?:File|null; onDraft?: (draft: RecognitionDraft) => void; sourceReference?: SourceReferenceRequest | null } = {}) {
+export function PdfChartReference({ onDraft, sourceReference, incomingFile, onFile }: { onFile?:(file:File)=>void; incomingFile?:File|null; onDraft?: (draft: RecognitionDraft) => void; sourceReference?: SourceReferenceRequest | null } = {}) {
   const [collectionMode,setCollectionMode]=useState(false),[incoming,setIncoming]=useState<RecognitionDraft|null>(null),[inspection,setInspection]=useState<InspectionRequest|null>(null)
   const [reference, setReference] = useState<{ url: string; name: string; file: File } | null>(null)
   const [comparePage,setComparePage] = useState<number | null>(null)
@@ -27,6 +28,7 @@ export function PdfChartReference({ onDraft, sourceReference, incomingFile }: { 
   const previewRef = useRef<HTMLDivElement | null>(null)
   const [error, setError] = useState(false)
   const [message, setMessage] = useState('Choose a local PDF to read beside the editable drum chart.')
+  const fileCallback=useRef(onFile);useLayoutEffect(()=>{fileCallback.current=onFile},[onFile])
   const generation = useRef(0)
   const urlRef = useRef<string | null>(null)
   useEffect(() => () => {
@@ -63,7 +65,7 @@ export function PdfChartReference({ onDraft, sourceReference, incomingFile }: { 
       urlRef.current = url
       setPage(null)
       setComparePage(null)
-      setIncoming(null);setInspection(null);setReference({ url, name: file.name, file })
+      setIncoming(null);setInspection(null);setReference({ url, name: file.name, file });fileCallback.current?.(file)
       setError(false)
       setMessage('Reference loaded. Enter notes manually in the chart editor. PDF viewing does not create practice events.')
     } catch (error) {
@@ -72,7 +74,7 @@ export function PdfChartReference({ onDraft, sourceReference, incomingFile }: { 
   },[])
 
   // oxlint-disable-next-line react/set-state-in-effect -- Synchronize an externally selected file with the local PDF viewer.
-  useEffect(()=>{if(incomingFile)void choose(incomingFile)},[incomingFile,choose])
+  useEffect(()=>{if(incomingFile)void choose(incomingFile);else if(incomingFile===null){generation.current++;if(urlRef.current)URL.revokeObjectURL(urlRef.current);urlRef.current=null;setReference(null);setPage(null);setComparePage(null)}},[incomingFile,choose])
 
   return <GlassCard layout={false} className="min-w-0 space-y-3">
     <h3 className="text-lg font-semibold">PDF Chart Reference</h3>
@@ -90,7 +92,7 @@ export function PdfChartReference({ onDraft, sourceReference, incomingFile }: { 
       <label className="block"><input aria-label="Collect multiple staffs and pages" type="checkbox" checked={collectionMode} onChange={e=>setCollectionMode(e.target.checked)}/>Collect reviewed sections across staffs and pages before sending.</label>
       <div ref={previewRef} className={comparePage?"grid gap-3 lg:grid-cols-2":""}><div><RenderedPdfPage key={`${reference.url}-${page}-${sourceReference?.requestId}`} file={reference.file} initialPage={page??1} title="Rendered source PDF page"/><details><summary>Browser PDF fallback</summary>{comparePage&&<p className="text-sm">Source page {page}</p>}<iframe title="Local PDF chart preview" src={page ? `${reference.url}#page=${page}` : reference.url} className="h-[65vh] min-h-80 w-full rounded-lg border border-white/20 bg-zinc-100" /></details></div>
       {comparePage&&<section aria-label="Comparison source page"><RenderedPdfPage key={`${reference.url}-${comparePage}-${sourceReference?.requestId}`} file={reference.file} initialPage={comparePage} title="Rendered comparison PDF page"/><details><summary>Browser comparison fallback</summary><p className="text-sm">Comparison page {comparePage}</p><a href={`${reference.url}#page=${comparePage}`} target="_blank" rel="noopener noreferrer" className="text-sm text-cyan-100">Open comparison page locally</a><iframe title="Local PDF comparison preview" src={`${reference.url}#page=${comparePage}`} className="h-[65vh] min-h-80 w-full rounded-lg border border-white/20 bg-zinc-100" /></details></section>}</div>
-      <details className="rounded border border-white/20 p-3"><summary className="cursor-pointer font-semibold">Analyze and review PDF notation</summary>      <PdfRegionSelector key={`region-${reference.url}`} file={reference.file} recoveryRequest={inspection} onDraft={draft=>{if(collectionMode)setIncoming(draft);else onDraft?.(draft)}} />
+      <details className="rounded border border-white/20 p-3"><summary className="cursor-pointer font-semibold">Analyze and review PDF notation</summary>      <BatchPdfReview key={reference.url} file={reference.file} onDraft={onDraft}/><PdfRegionSelector key={`region-${reference.url}`} file={reference.file} recoveryRequest={inspection} onDraft={draft=>{if(collectionMode)setIncoming(draft);else onDraft?.(draft)}} />
       <div hidden={!collectionMode}><SourceCollection key={reference.url} file={reference.file} incoming={incoming} onSend={onDraft} onInspect={request=>{setInspection(request);setPage(request.page);setComparePage(request.comparePage??null)}}/></div>
       {inspection?.crop&&<div className={inspection.compareCrop?'grid gap-3 lg:grid-cols-2':''}><SourceCropInspection file={reference.file} crop={inspection.crop} point={inspection.point}/>{inspection.compareCrop&&<SourceCropInspection file={reference.file} crop={inspection.compareCrop}/>}</div>}
       <PdfInspectionPanel key={reference.url} file={reference.file} />

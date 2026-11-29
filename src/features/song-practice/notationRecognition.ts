@@ -7,7 +7,7 @@ import { inspectHatMark } from './notationSymbols'
 import type { ChartBar, ChartInstrument } from './songChartLogic'
 import { completeBar } from './chartKit'
 export type RecognitionProfile = 'generic' | 'master-key' | 'guide-kit'
-export interface RecognitionOptions { denseHeads?:boolean; kick?: number; snare?: number; floorTom1?: number; floorTom2?: number; tolerance?: number; headScale?: number; cleanHeads?: boolean }
+export interface RecognitionOptions { publisher?:import('./drumNotationProfiles').DrumNotationProfile; denseHeads?:boolean; kick?: number; snare?: number; floorTom1?: number; floorTom2?: number; tolerance?: number; headScale?: number; cleanHeads?: boolean }
 export interface StaffCandidate { top: number; gap: number }
 export interface NoteCandidate { id: number; x: number; y: number; instrument: ChartInstrument; sourceLabel?: string; shape: 'oval' | 'cross'; strength: number; stemHint: boolean; flagHint: boolean; cymbalHint?: 'ledger-cross'; identityReview?: CymbalIdentityReview; symbolHint?: 'circled-cross'; positionHint?: 'above-line' | 'on-line' | 'ambiguous'; articulationHint?: 'open' | 'half-open' }
 export interface RecognitionImage { width: number; height: number; ink: Uint8Array; stemInk?: Uint8Array; angle: number; staffs: StaffCandidate[] }
@@ -62,11 +62,12 @@ export function analyzeStaffs(data: Uint8ClampedArray, width: number, height: nu
 }
 export function findNoteCandidates(image: RecognitionImage, staff: StaffCandidate, profile: RecognitionProfile = 'generic', options: RecognitionOptions = {}): NoteCandidate[] {
   if (!Number.isFinite(staff.top) || !Number.isFinite(staff.gap) || staff.gap < 4 || staff.gap > 80) throw new Error('Invalid staff geometry.')
+  if(options.publisher&&(!Object.values(options.publisher.positions).every(v=>Number.isFinite(v)&&v!>=-3&&v!<=7)))throw Error('Invalid publisher profile.');
   const headScale = options.headScale ?? 1
   if (!Number.isFinite(headScale) || headScale < 0.6 || headScale > 1.4) throw new Error('Invalid notehead scale.')
   const tolerance = options.tolerance ?? 0
   if (!Number.isInteger(tolerance) || tolerance < 0 || tolerance > 4 || [options.floorTom1, options.floorTom2, options.kick, options.snare].some((offset) => offset !== undefined && (!Number.isFinite(offset) || offset < -1 || offset > 6))) throw new Error('Invalid recognition calibration.')
-  const key = `${staff.top}:${staff.gap}:${profile}:${tolerance}:${options.floorTom1}:${options.floorTom2}:${options.kick}:${options.snare}:${headScale}:${!!options.cleanHeads}:${!!options.denseHeads}`; const cache = candidateCache.get(image)
+  const key = `${JSON.stringify(options.publisher)}:${staff.top}:${staff.gap}:${profile}:${tolerance}:${options.floorTom1}:${options.floorTom2}:${options.kick}:${options.snare}:${headScale}:${!!options.cleanHeads}:${!!options.denseHeads}`; const cache = candidateCache.get(image)
   const existing = cache?.get(key)
   if (existing) return existing.map((note) => ({ ...note }))
   const { width, height, ink } = image; const notes: NoteCandidate[] = []
@@ -86,7 +87,7 @@ export function findNoteCandidates(image: RecognitionImage, staff: StaffCandidat
     return sums
   }
   // Cymbal positions vary by publisher; retain their position for manual identification.
-  const levels: [ChartInstrument, number][] = profile === 'guide-kit'
+  const levels: [ChartInstrument, number][] = options.publisher?Object.entries(options.publisher.positions) as [ChartInstrument,number][]:profile === 'guide-kit'
     ? [['Crash', -1], ['Hi-hat', -0.5], ['Hi-hat', -0.25], ['Ride', 0], ['Tom 1', 0.5], ['Tom 2', 1], ['Snare', 1.5], ['Floor tom 1', 2.5], ['Kick', 3.5], ['Pedal hi-hat', 4.5]]
     : profile === 'master-key'
     ? [['Crash', -2], ['Crash', -1.5], ['Crash', -1], ['Hi-hat', -0.5], ['Hi-hat', -0.25], ['Ride', 0], ['Pedal hi-hat', 4.5], ['Tom 1', 0.5], ['Tom 2', 1], ['Snare', 1.5], ['Tom 3', 2], ['Floor tom 1', 2.5], ['Floor tom 2', 3], ['Kick', 3.5], ['Kick 2', 4]]
@@ -95,7 +96,7 @@ export function findNoteCandidates(image: RecognitionImage, staff: StaffCandidat
   const calibrated = levels.filter(([instrument, offset]) => !overrides.some(([name, value]) => value !== undefined && (instrument === name || (!['Hi-hat', 'Crash', 'Ride', 'Pedal hi-hat'].includes(instrument) && offset === value))))
   for (const [name, offset] of overrides) if (offset !== undefined) calibrated.push([name, offset])
   for (const [instrument, offset] of calibrated) {
-    const crossHead = ['Hi-hat', 'Crash', 'Ride', 'Pedal hi-hat'].includes(instrument)
+    const crossHead = options.publisher?.heads[instrument]?options.publisher.heads[instrument]==='cross':['Hi-hat', 'Crash', 'Ride', 'Pedal hi-hat'].includes(instrument)
     const y = Math.round(staff.top + offset * staff.gap)
     const peaks: { x: number; score: number; y: number }[] = []
     for (let x = halfX; x < width - halfX; x++) {

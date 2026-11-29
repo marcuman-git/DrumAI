@@ -1,0 +1,6 @@
+import {compareInputTiming} from '../snare-study/inputTimingReview'
+import type {MidiHit} from '../../core/services/midi/midiService'
+import {GM_DRUM_NOTES} from './midiScore'
+import type {ChartInstrument} from './chartKit'
+export interface ExpectedKitHit {instrument:ChartInstrument;timeMs:number;accent:boolean;grace:boolean;hand?:'R'|'L';group:string}
+export function assessKitPerformance(expected:ExpectedKitHit[],hits:MidiHit[],offset:number,tolerance:number){if(expected.length>2048||hits.length>4096)throw Error('Assessment is limited to short passages (2048 expected, 4096 captured strikes).');const voices=[...new Set([...expected.map(e=>e.instrument),...hits.map(h=>GM_DRUM_NOTES[h.note]).filter(Boolean)])];return voices.map(instrument=>{const reference=expected.filter(e=>e.instrument===instrument),captured=hits.filter(h=>GM_DRUM_NOTES[h.note]===instrument).map(h=>({timeMs:h.timestamp,velocity:h.velocity}));const result=compareInputTiming(reference,captured,offset,tolerance);return {instrument,matched:result.matches.length,missed:result.missing.length,extra:result.extra.length,early:result.matches.filter(m=>m.errorMs<-tolerance/4).length,late:result.matches.filter(m=>m.errorMs>tolerance/4).length,meanAbsoluteErrorMs:result.meanAbsoluteErrorMs,errors:result.matches.map(m=>m.errorMs)}})}
