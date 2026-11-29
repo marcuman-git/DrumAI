@@ -1,29 +1,11 @@
-import {RHYTHM_TICKS,timeTick,tickTime,decomposeTime} from './rhythmTime'
+import {rhythmIntervals} from './rhythmIntervals'
+import {decomposeTime} from './rhythmTime'
 import { CHART_INSTRUMENTS } from './chartKit'
 import type { ChartInstrument } from './chartKit'
 import type { RhythmEvent } from './rhythmTypes'
 export interface SlotRange { start: number; end: number;endExclusive?:number }
-function ranges(slots: number[]): SlotRange[] {
- const result: SlotRange[] = []
- for (const slot of slots) { const last = result[result.length - 1]; if (last && Math.abs(last.end + 1/RHYTHM_TICKS-slot)<.001) last.end = slot; else result.push({ start: slot, end: slot }) }
- return result.map(range=>{const end=range.end+1/RHYTHM_TICKS-1;return Number.isInteger(range.start-1)&&Math.abs(end-Math.round(end))<.001?{start:range.start,end:Math.round(end)}:{start:range.start,end:end+1,endExclusive:end}})
-}
-/** Reports each participating voice independently; simultaneous different drums do not conflict. */
-export function diagnoseReviewedRhythm(events: readonly RhythmEvent[], slots = 16) {
- return CHART_INSTRUMENTS.filter((instrument) => events.some((event) => event.instrument === instrument)).map((instrument) => {
-  const coverage = Array.from({ length: slots*RHYTHM_TICKS }, () => [] as number[])
-  const overflowEvents: number[] = []
-  events.forEach((event, index) => {
-   if (event.instrument !== instrument) return
-   if (event.step + event.duration > slots) overflowEvents.push(index)
-   for (let slot = Math.max(0, timeTick(event.step)); slot < Math.min(slots*RHYTHM_TICKS, timeTick(event.step + event.duration)); slot++) coverage[slot].push(index)
-  })
-  const gaps = ranges(coverage.flatMap((owners, slot) => owners.length === 0 ? [tickTime(slot) + 1] : []))
-  const overlaps = ranges(coverage.flatMap((owners, slot) => owners.length > 1 ? [tickTime(slot) + 1] : []))
-  const conflictEvents = [...new Set(coverage.filter((owners) => owners.length > 1).flat())]
-  return { instrument, gaps, overlaps, conflictEvents, overflowEvents }
- })
-}
+/** Per-voice interval sweep avoids allocating one cell for every notation tick. */
+export function diagnoseReviewedRhythm(events:readonly RhythmEvent[],slots=16){return CHART_INSTRUMENTS.filter(voice=>events.some(e=>e.instrument===voice)).map(instrument=>{const spans=rhythmIntervals(events,instrument,slots);const collect=(predicate:(n:number)=>boolean)=>{const groups:{start:number;end:number}[]=[];for(const s of spans.filter(s=>predicate(s.owners.length))){const last=groups.at(-1);if(last&&Math.abs(last.end-s.start)<1e-7)last.end=s.end;else groups.push({start:s.start,end:s.end})}return groups.map(g=>Number.isInteger(g.start)&&Number.isInteger(g.end)?{start:g.start+1,end:g.end}:{start:g.start+1,end:g.end+1,endExclusive:g.end})};return {instrument,gaps:collect(n=>n===0),overlaps:collect(n=>n>1),conflictEvents:[...new Set(spans.filter(s=>s.owners.length>1).flatMap(s=>s.owners))],overflowEvents:events.flatMap((e,i)=>e.instrument===instrument&&e.step+e.duration>slots?[i]:[])}})}
 export function fillNextReviewedGap(events: readonly RhythmEvent[], instrument: ChartInstrument, slots = 16): RhythmEvent[] {
  const voice = diagnoseReviewedRhythm(events, slots).find((item) => item.instrument === instrument)
  const gap = voice?.gaps[0] ?? (voice ? undefined : { start: 1, end: slots })

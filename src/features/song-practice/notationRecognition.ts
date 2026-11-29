@@ -96,7 +96,7 @@ export function findNoteCandidates(image: RecognitionImage, staff: StaffCandidat
   const calibrated = levels.filter(([instrument, offset]) => !overrides.some(([name, value]) => value !== undefined && (instrument === name || (!['Hi-hat', 'Crash', 'Ride', 'Pedal hi-hat'].includes(instrument) && offset === value))))
   for (const [name, offset] of overrides) if (offset !== undefined) calibrated.push([name, offset])
   for (const [instrument, offset] of calibrated) {
-    const crossHead = options.publisher?.heads[instrument]?options.publisher.heads[instrument]==='cross':['Hi-hat', 'Crash', 'Ride', 'Pedal hi-hat'].includes(instrument)
+    const crossHead = options.publisher?.heads[instrument]?['cross','circle'].includes(options.publisher.heads[instrument]!):['Hi-hat', 'Crash', 'Ride', 'Pedal hi-hat'].includes(instrument)
     const y = Math.round(staff.top + offset * staff.gap)
     const peaks: { x: number; score: number; y: number }[] = []
     for (let x = halfX; x < width - halfX; x++) {

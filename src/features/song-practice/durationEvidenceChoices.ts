@@ -7,5 +7,5 @@ export function durationEvidenceChoices(hint?:NoteValueHint){
  if(!bands.size&&hint.stemDirection!=='unknown')bands.add(0)
  const choices=new Set<number>()
  for(const count of bands){const value=4/2**count;choices.add(value);if(hint.possibleDot)choices.add(value*1.5)}
- return [...choices].filter(supportedDuration).sort((a,b)=>b-a).map(value=>({value,label:durationNotation(value).label,reason:hint.possibleDot?'Compare dot and flag/beam count; dot evidence is tentative.':hint.clippedStem?'Crop clips the stem; visible bands may be incomplete.':'Compare visible bands and branches; select only after source review.'}))
+ return [...choices].filter(value=>supportedDuration(value)).sort((a,b)=>b-a).map(value=>({value,label:durationNotation(value).label,reason:hint.possibleDot?'Compare dot and flag/beam count; dot evidence is tentative.':hint.clippedStem?'Crop clips the stem; visible bands may be incomplete.':'Compare visible bands and branches; select only after source review.'}))
 }

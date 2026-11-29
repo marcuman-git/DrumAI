@@ -1,0 +1,3 @@
+import type {RhythmEvent} from './rhythmTypes'
+export interface RhythmInterval {start:number;end:number;owners:number[]}
+export function rhythmIntervals(events:readonly RhythmEvent[],voice:RhythmEvent['instrument'],slots:number):RhythmInterval[]{const relevant=events.map((event,index)=>({event,index})).filter(x=>x.event.instrument===voice),edges=[...new Set([0,slots,...relevant.flatMap(({event})=>[Math.max(0,Math.min(slots,event.step)),Math.max(0,Math.min(slots,event.step+event.duration))])])].sort((a,b)=>a-b);return edges.slice(0,-1).flatMap((start,i)=>{const end=edges[i+1];if(end-start<1e-8)return [];const midpoint=(start+end)/2;return [{start,end,owners:relevant.filter(({event})=>midpoint>=event.step&&midpoint<event.step+event.duration).map(x=>x.index)}]})}

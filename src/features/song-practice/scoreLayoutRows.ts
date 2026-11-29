@@ -1,0 +1,2 @@
+import type {SongChart} from './songChartLogic'
+export function scoreLayoutRows(chart:SongChart,start:number,end:number){if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<start||end>=chart.bars.length)throw Error('Choose an existing measure range.');const rows:number[][]=[];let row:number[]=[];const columns=chart.studio?.barsPerLine??2;for(let bar=start;bar<=end;bar++){if(row.length&&(row.length>=columns||chart.bars[bar].layout?.systemBreak||chart.bars[bar].layout?.pageBreak)){rows.push(row);row=[]}row.push(bar)}if(row.length)rows.push(row);return rows}

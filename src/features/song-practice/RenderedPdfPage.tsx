@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import {PdfPageRangeError,renderLocalPdfPage} from './pdfPageRenderer'
-export function RenderedPdfPage({file,initialPage,title}:{file:File;initialPage:number;title:string}) {
+export function RenderedPdfPage({file,initialPage,title,onPoint}:{file:File;initialPage:number;title:string;onPoint?:(page:number,x:number,y:number)=>void}) {
  const [page,setPage]=useState(initialPage),[zoom,setZoom]=useState(1),[pageCount,setPageCount]=useState<number|null>(null)
  const [status,setStatus]=useState('Rendering local PDF…'),[ready,setReady]=useState(false)
  const canvasRef=useRef<HTMLCanvasElement|null>(null)
@@ -22,6 +22,6 @@ export function RenderedPdfPage({file,initialPage,title}:{file:File;initialPage:
  <button disabled={pageCount===null||page>=pageCount} onClick={()=>navigate(page+1)} className="rounded border p-2">Next page</button>
  <label>Zoom<select aria-label={`${title} zoom`} value={zoom} onChange={event=>{if(Number(event.target.value)===zoom)return;setReady(false);setStatus('Rendering local PDF…');setZoom(Number(event.target.value))}} className="ml-1 rounded bg-zinc-900 p-1">{[0.5,0.75,1,1.5,2].map(value=><option key={value} value={value}>{value*100}%</option>)}</select></label>
  </div><p role="status" className="text-xs">{status}</p>
- <div className="h-[65vh] overflow-auto rounded border bg-zinc-100"><canvas ref={canvasRef} aria-label={`${title} canvas`} hidden={!ready} style={{width:`${zoom*100}%`,maxWidth:'none'}}/></div>
+ <div className="h-[65vh] overflow-auto rounded border bg-zinc-100"><canvas onClick={e=>{if(!ready||!onPoint)return;const box=e.currentTarget.getBoundingClientRect();onPoint(page,(e.clientX-box.left)/box.width,(e.clientY-box.top)/box.height)}} ref={canvasRef} aria-label={`${title} canvas`} hidden={!ready} style={{width:`${zoom*100}%`,maxWidth:'none'}}/></div>
  <p className="text-xs text-zinc-400">Viewing pages and zoom does not edit chart references or the analysis crop.</p></section>
 }

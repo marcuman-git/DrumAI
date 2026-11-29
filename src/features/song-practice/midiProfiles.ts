@@ -1,0 +1,5 @@
+export interface MidiProfile {name:string;channel:number;map:Record<string,number>;offset:number}
+const key='drummaster-midi-device-profiles'
+export function validMidiProfile(value:unknown):value is MidiProfile{const p=value as MidiProfile;return !!p&&typeof p.name==='string'&&p.name.length<=80&&Number.isInteger(p.channel)&&p.channel>=0&&p.channel<=16&&Number.isFinite(p.offset)&&Math.abs(p.offset)<=250&&!!p.map&&typeof p.map==='object'&&Object.keys(p.map).length<=128&&Object.entries(p.map).every(([from,to])=>/^\d+$/.test(from)&&Number(from)<=127&&Number.isInteger(to)&&to>=0&&to<=127)}
+export function loadMidiProfiles():MidiProfile[]{try{const values=JSON.parse(localStorage.getItem(key)??'[]');return Array.isArray(values)?values.filter(validMidiProfile).slice(-20):[]}catch{return []}}
+export function saveMidiProfile(profile:MidiProfile){if(!validMidiProfile(profile))throw Error('MIDI mappings must use notes 0–127, channel 0–16 and offset ±250 ms.');localStorage.setItem(key,JSON.stringify([...loadMidiProfiles().filter(p=>p.name!==profile.name),profile].slice(-20)))}

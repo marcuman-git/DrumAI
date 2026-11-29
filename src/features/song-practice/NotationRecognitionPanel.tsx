@@ -1,3 +1,4 @@
+import {enhanceScannedPage,evidenceConfidence} from './scannedPageEnhancement'
 import {DrumProfileEditor} from './DrumProfileEditor'
 import type {DrumNotationProfile} from './drumNotationProfiles'
 import {SingleLineSnareReview} from './SingleLineSnareReview'
@@ -26,6 +27,7 @@ import type { ChartBar } from './songChartLogic'
 import type { NoteValueHint } from './noteValueHints'
 import { DRUM_KEY_REFERENCE } from './drumKeyReference'
 export function NotationRecognitionPanel({ pixels, width, height, source, page, onDraft, onInvalidateDraft, draftDestination, sourceCrop, recoverySession, onSessionChange }: { pixels: Uint8ClampedArray; width: number; height: number; source: string; page: number; onDraft?: (draft: RecognitionDraft) => void; onInvalidateDraft?:()=>void;draftDestination?:'editor'|'passage';sourceCrop?:SourceCrop;recoverySession?:string|null;onSessionChange?:(text:string|null)=>void }) {
+  const [enhancements,setEnhancements]=useState(false)
   const [publisher,setPublisher]=useState<DrumNotationProfile|undefined>(undefined)
   const [sessionRevision,setSessionRevision]=useState(0)
   const notifyInvalidation=useEffectEvent(()=>onInvalidateDraft?.())
@@ -40,7 +42,7 @@ export function NotationRecognitionPanel({ pixels, width, height, source, page, 
   const [restoreCount,setRestoreCount]=useState(0)
   const sourceKey=useMemo(()=>sourceFingerprint(pixels,width,height,source,page),[pixels,width,height,source,page])
   const canvas = useRef<HTMLCanvasElement | null>(null)
-  const analysisCache = useRef<{ pixels: Uint8ClampedArray; width: number; height: number; threshold: number; angle: string; result: RecognitionImage } | null>(null)
+  const analysisCache = useRef<{ pixels: Uint8ClampedArray; width: number; height: number; enhancements?:boolean;threshold: number; angle: string; result: RecognitionImage } | null>(null)
   const [denseHeads,setDenseHeads]=useState(false)
   const [cleanHeads, setCleanHeads] = useState(true)
   const [sourceCalibration, setSourceCalibration] = useState(false)
@@ -78,7 +80,7 @@ export function NotationRecognitionPanel({ pixels, width, height, source, page, 
   const [draftOnsets,setDraftOnsets]=useState<Record<number,number>>({})
   const [draft, setDraft] = useState<ChartBar | null>(null)
   const [message, setMessage] = useState('Experimental: select exactly one bar. Instrument suggestions need checking; select the source meter and verify its evenly spaced slot guides.')
-  const scanKey=JSON.stringify([threshold,angle,staff,profile,excludeClef,cleanHeads,sourceCalibration,kickOffset,snareOffset,floorCalibration,floorOne,floorTwo,headScale,headTolerance,first,last,meter,guideMode,...(publisher?[denseHeads,publisher]:denseHeads?[true]:[])])
+  const scanKey=JSON.stringify([threshold,angle,staff,profile,excludeClef,cleanHeads,sourceCalibration,kickOffset,snareOffset,floorCalibration,floorOne,floorTwo,headScale,headTolerance,first,last,meter,guideMode,...(enhancements?[denseHeads,publisher??null,true]:publisher?[denseHeads,publisher]:denseHeads?[true]:[])])
   const notifySession=useEffectEvent(()=>onSessionChange?.(image&&staff&&notes.length?JSON.stringify({version:1,sourceKey,scanKey,legend,corrections,notes,accepted,hints:valueHints,events:reviewEvents.current}):null))
   useEffect(()=>{notifyInvalidation()},[draft,confirmed,scanKey,notes,accepted,valueHints,legend])
   useEffect(()=>{notifySession()},[scanKey,notes,accepted,valueHints,legend,corrections,sessionRevision])
@@ -130,9 +132,9 @@ export function NotationRecognitionPanel({ pixels, width, height, source, page, 
     const started = performance.now()
     try {
       const cached = analysisCache.current
-      const useCache = !force && !!cached && cached.pixels === pixels && cached.width === width && cached.height === height && cached.threshold === threshold && cached.angle === angle
-      const result = useCache ? cached.result : analyzeStaffs(pixels, width, height, threshold, angle === '' ? null : Number(angle))
-      analysisCache.current = { pixels, width, height, threshold, angle, result }
+      const useCache = !force && !!cached && cached.pixels === pixels && cached.width === width && cached.height === height && cached.threshold === threshold && cached.angle === angle&&!!cached.enhancements===enhancements
+      const result = useCache ? cached.result : analyzeStaffs(enhancements?enhanceScannedPage(pixels,width,height):pixels, width, height, threshold, angle === '' ? null : Number(angle))
+      analysisCache.current = { pixels, width, height, threshold, angle, enhancements, result }
       const selectedIndex = Math.max(0, Math.min(staffIndex, result.staffs.length - 1))
       setReused(useCache); setImage(result); setStaffIndex(selectedIndex)
       const selected = manualStaff && staff ? staff : result.staffs[selectedIndex]
@@ -157,7 +159,7 @@ export function NotationRecognitionPanel({ pixels, width, height, source, page, 
   function applySavedScan(text:string){try{
    const saved=sourceSessionSettings(text,sourceKey)
    if(saved.staff.top>=height)throw new Error('Saved staff top is outside this crop.')
-   setPublisher(saved.publisher);setThreshold(saved.threshold);setAngle(saved.angle);setStaff(saved.staff);setManualStaff(true);setProfile(saved.profile);setExcludeClef(saved.excludeClef);setCleanHeads(saved.cleanHeads);setDenseHeads(saved.denseHeads??false);setSourceCalibration(saved.sourceCalibration);setKickOffset(saved.kickOffset);setSnareOffset(saved.snareOffset);setFloorCalibration(saved.floorCalibration);setFloorOne(saved.floorOne);setFloorTwo(saved.floorTwo);setHeadScale(saved.headScale);setHeadTolerance(saved.headTolerance);setFirst(saved.first);setLast(saved.last);setMeter(saved.meter);setGuideMode(saved.guideMode);setDraft(null);setConfirmed(false);setSingleBarVerified(false);setPendingRestore({text,phase:'scan'})
+   setEnhancements(saved.enhancements??false);setPublisher(saved.publisher);setThreshold(saved.threshold);setAngle(saved.angle);setStaff(saved.staff);setManualStaff(true);setProfile(saved.profile);setExcludeClef(saved.excludeClef);setCleanHeads(saved.cleanHeads);setDenseHeads(saved.denseHeads??false);setSourceCalibration(saved.sourceCalibration);setKickOffset(saved.kickOffset);setSnareOffset(saved.snareOffset);setFloorCalibration(saved.floorCalibration);setFloorOne(saved.floorOne);setFloorTwo(saved.floorTwo);setHeadScale(saved.headScale);setHeadTolerance(saved.headTolerance);setFirst(saved.first);setLast(saved.last);setMeter(saved.meter);setGuideMode(saved.guideMode);setDraft(null);setConfirmed(false);setSingleBarVerified(false);setPendingRestore({text,phase:'scan'})
   }catch(error){setMessage(error instanceof Error?error.message:'Saved settings could not be applied.')}}
   const processSessionRestore=useEffectEvent(()=>{
    if(!pendingRestore)return
@@ -173,7 +175,7 @@ export function NotationRecognitionPanel({ pixels, width, height, source, page, 
     <label>Restore source review session<input aria-label="Restore source review session" type="file" accept=".json" onChange={async event=>{const input=event.currentTarget;const file=input.files?.[0];if(!file)return;try{if(file.size>1000000)throw new Error('Review session is too large.');setStagedSession(await file.text());setMessage('Session loaded for inspection. Restore with current settings or apply its saved scan settings first.')}catch(error){setMessage(error instanceof Error?error.message:'Review file could not be read.')}input.value=''}} /></label>
     {stagedSession&&<section aria-label="Saved review session requirements" className="space-y-2 rounded border border-cyan-300/40 p-3"><p>{sessionDescription(stagedSession)}</p><button disabled={!!pendingRestore||!image||!notes.length} onClick={()=>{try{applyReviewSession(stagedSession)}catch(error){setMessage(error instanceof Error?error.message:'Review restore failed.')}}} className="rounded border p-2">Restore with current scan</button><button disabled={!!pendingRestore} onClick={()=>applySavedScan(stagedSession)} className="rounded border p-2">Apply saved settings, rescan and restore</button><button onClick={()=>{setStagedSession(null);setPendingRestore(null)}} className="rounded border p-2">Dismiss saved session</button><p className="text-xs">The original crop must match. Saved settings change this source review only. Rescanning must reproduce candidate geometry before edits restore; identity and source confirmations remain cleared.</p></section>}
 
-    <DrumProfileEditor onProfile={p=>{setPublisher(p);setNotes([]);setDraft(null);setConfirmed(false)}}/>
+    <label><input type="checkbox" aria-label="Enhance scanned notation" checked={enhancements} onChange={e=>{setEnhancements(e.target.checked);setNotes([]);setDraft(null);setConfirmed(false)}}/>Enhance faint scans and uneven page backgrounds</label><details><summary>Symbol evidence and focused review order</summary><p>Evidence tiers prioritize review; they are not calibrated probabilities. Confirmed identities and durations still require source review.</p>{evidenceConfidence(notes).map(e=><button key={e.id} onClick={()=>setFocusedId(e.id)}>Candidate {e.id+1}: {e.tier}</button>)}</details><DrumProfileEditor onProfile={p=>{setPublisher(p);setNotes([]);setDraft(null);setConfirmed(false)}}/>
     <label className="block text-sm">Instrument-position profile<select aria-label="Recognition instrument profile" value={profile} onChange={(event) => { setProfile(event.target.value as RecognitionProfile); setNotes([]); setValueHints({}); setAccepted([]); setDraft(null); setConfirmed(false); setMessage('Profile changed. Detect again; existing chart notes are unchanged.') }} className="mt-1 block w-full rounded border border-white/25 bg-zinc-900 p-2"><option value="generic">Generic positions (verify mapping)</option><option value="master-key">Supplied Master Drum Key</option><option value="guide-kit">Supplied beginner notation guides</option></select></label>
     <p className="text-xs text-amber-100">Use Master Drum Key only when the source follows that legend. It suggests tom, bass and pedal-hi-hat rows, not guaranteed identities. China, Splash and Ride bell can be mapped manually; symbol identities still require source-legend verification.</p>
     <p className="text-sm text-amber-100">Include space above and below the staff in your crop. Generic-profile crosses start with a Hi-hat suggestion; the Master Drum Key profile suggests cymbal and pedal voices by position. Verify every instrument against your chart legend. Clefs are structural symbols, not strokes; exclude them from accepted candidates.</p>

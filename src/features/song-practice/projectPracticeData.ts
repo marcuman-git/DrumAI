@@ -1,0 +1,14 @@
+import {CHART_INSTRUMENTS} from './chartKit'
+import {loadPerformanceTakes} from './performanceHistory'
+import type {PerformanceTake} from './performanceHistory'
+import {loadMidiProfiles,validMidiProfile,saveMidiProfile} from './midiProfiles'
+import type {MidiProfile} from './midiProfiles'
+export interface BookIndex {name:string;size:number;entries:{page:number;title:string}[];last:number}
+export interface ProjectPracticeData {takes:PerformanceTake[];profiles:MidiProfile[];books:BookIndex[]}
+export function validPracticeData(value:unknown,id:string):value is ProjectPracticeData{
+ const d=value as ProjectPracticeData;
+ return !!d&&JSON.stringify(d).length<=12*1024*1024&&Array.isArray(d.profiles)&&d.profiles.length<=20&&d.profiles.every(validMidiProfile)&&Array.isArray(d.books)&&d.books.length<=11&&d.books.every(b=>typeof b.name==='string'&&b.name.length<=200&&Number.isInteger(b.size)&&b.size>=0&&Number.isInteger(b.last)&&b.last>=1&&b.last<=999&&Array.isArray(b.entries)&&b.entries.length<=300&&b.entries.every(e=>Number.isInteger(e.page)&&e.page>=1&&e.page<=999&&typeof e.title==='string'&&e.title.length<=120))&&Array.isArray(d.takes)&&d.takes.length<=20&&d.takes.every(t=>t.chartId===id&&typeof t.id==='string'&&t.id.length<=120&&typeof t.date==='string'&&Number.isFinite(Date.parse(t.date))&&Number.isFinite(t.bpm)&&t.bpm>=40&&t.bpm<=240&&Number.isFinite(t.offset)&&Math.abs(t.offset)<=250&&Number.isFinite(t.tolerance)&&t.tolerance>0&&t.tolerance<=500&&typeof t.note==='string'&&t.note.length<=2000&&Array.isArray(t.hits)&&t.hits.length<=4096&&t.hits.every(h=>Number.isFinite(h.timestamp)&&Number.isInteger(h.note)&&h.note>=0&&h.note<=127&&Number.isInteger(h.velocity)&&h.velocity>=0&&h.velocity<=127)&&Array.isArray(t.expected)&&t.expected.length<=2048&&t.expected.every(e=>Number.isFinite(e.timeMs)&&CHART_INSTRUMENTS.includes(e.instrument)&&typeof e.group==='string'&&e.group.length<=120));
+}
+const bookKey=(b:{name:string;size:number})=>'drummaster-book-index:'+b.name+':'+b.size
+export async function collectPracticeData(id:string,files:File[]):Promise<ProjectPracticeData>{const books:BookIndex[]=files.map(file=>{let entries:BookIndex['entries']=[],last=1;try{entries=JSON.parse(localStorage.getItem(bookKey(file))??'[]');last=Number(localStorage.getItem(bookKey(file)+':last')??1)}catch{/* defaults */}return {name:file.name,size:file.size,entries,last}});const data={takes:await loadPerformanceTakes(id),profiles:loadMidiProfiles(),books};if(!validPracticeData(data,id))throw Error('Stored practice data is invalid; repair it before backup.');return data}
+export function restorePracticeData(data:ProjectPracticeData){for(const p of data.profiles)saveMidiProfile(p);for(const b of data.books){localStorage.setItem(bookKey(b),JSON.stringify(b.entries));localStorage.setItem(bookKey(b)+':last',String(b.last))}}

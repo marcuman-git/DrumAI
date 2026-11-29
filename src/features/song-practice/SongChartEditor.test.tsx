@@ -254,7 +254,7 @@ it('plays a selected 2/4 bar for two beats and preserves meter when clearing and
  render(<SongChartEditor initialWorkspaceMode="edit" />)
  fireEvent.change(screen.getByLabelText('Chart time signature'), { target: { value: '2/4' } })
  expect(screen.queryByRole('button', { name: /Kick step 16:/ })).toBeNull()
- fireEvent.change(screen.getByLabelText('End bar'), { target: { value: '0' } })
+ fireEvent.change(screen.getByLabelText('End bar', {exact:true}), { target: { value: '0' } })
  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Play chart' })); await Promise.resolve() })
  await act(async () => { await vi.advanceTimersByTimeAsync(2300) })
  expect(screen.getByRole('button', { name: 'Play chart' })).toBeEnabled()

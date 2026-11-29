@@ -12,9 +12,9 @@ import {exportReviewedMusicXml} from './musicXmlExport'
 import {importMusicXml} from './musicXmlImport'
 import {assessKitPerformance} from './kitPerformance'
 import {validDrumProfile} from './drumNotationProfiles'
-import {saveSongProject,loadSongProject,deleteSongProject,listSongProjects} from './songProjects'
+import {saveSongProject,loadSongProject,deleteSongProject,listSongProjects,recoverSongProject,duplicateSongProjects} from './songProjects'
 const database=vi.hoisted(()=>new Map<string,unknown>())
-vi.mock('idb-keyval',()=>({get:vi.fn(async(k:string)=>database.get(k)),set:vi.fn(async(k:string,v:unknown)=>{database.set(k,v)}),del:vi.fn(async(k:string)=>{database.delete(k)})}))
+vi.mock('idb-keyval',()=>({setMany:vi.fn(async(entries:[string,unknown][])=>{for(const [k,v] of entries)database.set(k,v)}),get:vi.fn(async(k:string)=>database.get(k)),set:vi.fn(async(k:string,v:unknown)=>{database.set(k,v)}),del:vi.fn(async(k:string)=>{database.delete(k)})}))
 function song():SongChart{return {...newSongChart(),meter:'4/4',bars:[reviewedBar(fillReviewedRests([{instrument:'Snare',step:14,duration:2,kind:'note',dynamic:2}],'Snare')),reviewedBar(fillReviewedRests([],'Snare'))]}}
 describe('rc10 score-to-practice workflow',()=>{
  it('moves a sustained phrase across a barline with a tied continuation',()=>{const next=transformPhrase(song(),[{bar:0,instrument:'Snare',step:14}],{},1);expect(isSongChart(next)).toBe(true);expect(next.bars[0].rhythmEvents?.find(e=>e.kind==='note')?.duration).toBe(1);expect(next.bars[1].rhythmEvents?.find(e=>e.kind==='note')).toMatchObject({step:0,duration:1,tieFromPrevious:true})})
@@ -31,3 +31,5 @@ describe('rc10 score-to-practice workflow',()=>{
  it('persists projects including original files and deletes only stored copies',async()=>{const chart=song(),pdf=new File(['%PDF-test'],'study.pdf'),audio=new File(['audio'],'song.wav');await saveSongProject({chart,pdf,audio,savedAt:123});const project=await loadSongProject(chart.id);expect(project?.pdf?.name).toBe('study.pdf');expect(project?.audio?.name).toBe('song.wav');expect(project?.chart.id).toBe(chart.id);await deleteSongProject(chart.id);expect(await listSongProjects()).toEqual([]);expect(await loadSongProject(chart.id)).toBeNull();expect(chart.bars).toHaveLength(2)})
  it('validates publisher maps instead of accepting unknown voices',()=>{expect(validDrumProfile({name:'Publisher',positions:{Snare:1.5},heads:{Snare:'oval'}})).toBe(true);expect(validDrumProfile({name:'Bad',positions:{Piano:2},heads:{}})).toBe(false)})
 })
+
+it('keeps a recoverable prior project and finds identical scores without deleting either',async()=>{database.clear();const chart=song();await saveSongProject({chart,savedAt:1});await saveSongProject({chart:{...chart,title:'Updated'},savedAt:2});expect((await recoverSongProject(chart.id)).chart.title).toBe(chart.title);await saveSongProject({chart:{...chart,id:'duplicate'},savedAt:3});expect(await duplicateSongProjects(chart)).toEqual([chart.title])})

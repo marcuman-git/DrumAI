@@ -1,6 +1,6 @@
 import { CHART_INSTRUMENTS, isCoreInstrument } from './chartKit'
 import type { ChartInstrument } from './chartKit'
-export interface InstrumentMix { volume: number; muted: boolean; solo: boolean }
+export interface InstrumentMix { pan?:number;sound?:ChartInstrument;volume: number; muted: boolean; solo: boolean }
 export type ChartMix = Record<'Hi-hat' | 'Snare' | 'Kick', InstrumentMix> & Partial<Record<Exclude<ChartInstrument, 'Hi-hat' | 'Snare' | 'Kick'>, InstrumentMix>>
 export interface ChartTraining { enabled: boolean; repetitions: number; ladder: boolean; increment: number; every: number }
 export function defaultMix(): Record<ChartInstrument, InstrumentMix> { return Object.fromEntries(CHART_INSTRUMENTS.map((name) => [name, { volume: 1, muted: false, solo: false }])) as Record<ChartInstrument, InstrumentMix> }
@@ -16,7 +16,7 @@ export function validMix(value: unknown): value is ChartMix {
   return CHART_INSTRUMENTS.every((name) => {
     const row = mix[name]
     if (!isCoreInstrument(name) && row === undefined) return true
-    return !!row && typeof row.volume === 'number' && Number.isFinite(row.volume) && row.volume >= 0 && row.volume <= 1 && typeof row.muted === 'boolean' && typeof row.solo === 'boolean'
+    return !!row && (row.pan===undefined||Number.isFinite(row.pan)&&row.pan>=-1&&row.pan<=1)&&(row.sound===undefined||CHART_INSTRUMENTS.includes(row.sound)) && typeof row.volume === 'number' && Number.isFinite(row.volume) && row.volume >= 0 && row.volume <= 1 && typeof row.muted === 'boolean' && typeof row.solo === 'boolean'
   })
 }
 export function validTraining(value: unknown): value is ChartTraining {
