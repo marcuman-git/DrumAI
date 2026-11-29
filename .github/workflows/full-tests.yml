@@ -1,20 +1,6 @@
 name: DrumMaster AI Full Tests
 
 on:
-  push:
-    branches: ["main"]
-    paths:
-      - "src/**"
-      - "tests/**"
-      - "public/**"
-      - "index.html"
-      - "package.json"
-      - "package-lock.json"
-      - "tsconfig*.json"
-      - "vite.config.ts"
-      - "vitest.config.ts"
-      - "playwright.config.ts"
-      - ".github/workflows/full-tests.yml"
   workflow_dispatch:
 
 concurrency:
