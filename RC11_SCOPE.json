@@ -1,0 +1,380 @@
+[
+  {
+    "id": 1,
+    "title": "More reliable PDF recognition",
+    "status": "Implemented within documented scope",
+    "evidence": "scannedPageEnhancement.ts, batchPdfRecognition.ts",
+    "scope": "Contrast/background enhancement, single-line proposals and focused review; experimental OMR still requires source verification."
+  },
+  {
+    "id": 2,
+    "title": "Advanced notation support",
+    "status": "Implemented within documented scope",
+    "evidence": "rhythmTime.ts, musicXmlRepeats.ts, songNavigation.ts, tempoMap.ts",
+    "scope": "Explicit bounded tuplets, nested repeats, navigation and within-bar tempos; exotic combined structures require preparation."
+  },
+  {
+    "id": 3,
+    "title": "Higher-quality engraving",
+    "status": "Implemented within documented scope",
+    "evidence": "ChartStaffNotation.tsx, scorePresentation.ts, staffRestNotation.ts",
+    "scope": "Adaptive spacing, independent rests and coordinated stems/beams; exhaustive publication engraving remains outside this renderer."
+  },
+  {
+    "id": 4,
+    "title": "Direct arrangement playback",
+    "status": "Implemented within documented scope",
+    "evidence": "songStructure.ts, SongChartEditor.tsx",
+    "scope": "Runtime arrangement route maps to source measures without changing the editable chart."
+  },
+  {
+    "id": 5,
+    "title": "Better backing-track stretching",
+    "status": "Implemented within documented scope",
+    "evidence": "pitchPreservingAudio.ts, songBackingTrack.ts",
+    "scope": "Contextual stretching, exact durations, optional segment fades; extreme slowdowns remain artifact-prone."
+  },
+  {
+    "id": 6,
+    "title": "Portable project backup",
+    "status": "Implemented within documented scope",
+    "evidence": "projectBundle.ts, projectPracticeData.ts",
+    "scope": "Checked bundles retain files, alignment, presets, revisions, performances, device profiles and bookmarks."
+  },
+  {
+    "id": 7,
+    "title": "Visual multi-note selection",
+    "status": "Implemented within documented scope",
+    "evidence": "ChartStaffNotation.tsx, ScorePhrasePanel.tsx",
+    "scope": "Shift/Ctrl-click, Shift-drag and visible selected-note markers."
+  },
+  {
+    "id": 8,
+    "title": "Richer MIDI assessment",
+    "status": "Implemented within documented scope",
+    "evidence": "kitPerformance.ts, PerformanceHistoryPanel.tsx",
+    "scope": "Timing/velocity history, replay, device offsets and score markers; no physical timing certification."
+  },
+  {
+    "id": 9,
+    "title": "Broader publisher profiles",
+    "status": "Implemented within documented scope",
+    "evidence": "drumNotationProfiles.ts, musicXmlExport.ts",
+    "scope": "Oval/cross/diamond/circled heads and configurable positions; arbitrary publisher articulation dialects remain limited."
+  },
+  {
+    "id": 10,
+    "title": "Hardware validation",
+    "status": "Diagnostics delivered; physical validation pending",
+    "evidence": "PracticeTools.tsx, midiService.ts",
+    "scope": "Hardware worksheet and reconnect diagnostics implemented; real kit/pedal/latency validation requires user devices."
+  },
+  {
+    "id": 11,
+    "title": "Round-trip MusicXML export",
+    "status": "Implemented within documented scope",
+    "evidence": "scoreDocument.ts, musicXmlExpression.ts",
+    "scope": "Original XML retention and expression surgery; changed timing regenerates affected notation with documented loss limits."
+  },
+  {
+    "id": 12,
+    "title": "Import reconciliation",
+    "status": "Implemented within documented scope",
+    "evidence": "scoreDocument.ts",
+    "scope": "Same-part/same-count reconciliation and explicit local conflicts; structural re-import is rejected."
+  },
+  {
+    "id": 13,
+    "title": "Linked PDF-to-note navigation",
+    "status": "Implemented within documented scope",
+    "evidence": "PdfChartReference.tsx, SongChartEditor.tsx",
+    "scope": "Navigate retained source coordinates and select nearby linked notes; unreviewed symbols have no fabricated links."
+  },
+  {
+    "id": 14,
+    "title": "Measure-aware editing",
+    "status": "Implemented within documented scope",
+    "evidence": "measureEditing.ts",
+    "scope": "Ripple insertion, cross-bar ties, split/merge and automatic rest completion."
+  },
+  {
+    "id": 15,
+    "title": "Search and replace musical patterns",
+    "status": "Implemented within documented scope",
+    "evidence": "measureEditing.ts, MeasureTools.tsx",
+    "scope": "Find matching measure rhythm/sticking/articulation patterns and apply matching voice accents; not a universal query language."
+  },
+  {
+    "id": 16,
+    "title": "Drummer-specific annotations",
+    "status": "Implemented within documented scope",
+    "evidence": "ScoreNoteInspector.tsx, ScoreAnnotationPanel.tsx",
+    "scope": "Note limb/sticking/rudiment/technique metadata and typed bar annotations."
+  },
+  {
+    "id": 17,
+    "title": "Backing-track waveform",
+    "status": "Implemented within documented scope",
+    "evidence": "BackingWaveform.tsx",
+    "scope": "Peak waveform, preview seeking and visual anchor timestamps."
+  },
+  {
+    "id": 18,
+    "title": "Adaptive practice scheduling",
+    "status": "Implemented within documented scope",
+    "evidence": "performanceHistory.ts",
+    "scope": "Recommend passages from recent measured errors and elapsed review intervals."
+  },
+  {
+    "id": 19,
+    "title": "Count-in and metronome customization",
+    "status": "Implemented within documented scope",
+    "evidence": "StudioSettingsPanel.tsx",
+    "scope": "Compound pulses, subdivisions, count-in, silent bars and guidance settings."
+  },
+  {
+    "id": 20,
+    "title": "Offline readiness checks",
+    "status": "Implemented within documented scope",
+    "evidence": "ProjectReadiness.tsx",
+    "scope": "Check retained project assets, service-worker control and storage; actual offline use remains a release check."
+  },
+  {
+    "id": 21,
+    "title": "Large-score performance",
+    "status": "Implemented within documented scope",
+    "evidence": "ContinuousDrumScore.tsx, ScoreWorkspace.tsx",
+    "scope": "24-bar rendering windows for long scores and explicit navigation; bounded local capacities remain."
+  },
+  {
+    "id": 22,
+    "title": "Accessibility improvements",
+    "status": "Implemented within documented scope",
+    "evidence": "ChartStaffNotation.tsx, StudioSettingsPanel.tsx",
+    "scope": "Keyboard note selection, high contrast, reduced motion and touch controls; assistive-technology audit remains manual."
+  },
+  {
+    "id": 23,
+    "title": "Score model",
+    "status": "Implemented within documented scope",
+    "evidence": "rhythmTypes.ts, scoreDocument.ts, tempoMap.ts",
+    "scope": "Written rhythm events/source metadata and derived playback spans; compatibility grid remains for legacy charts."
+  },
+  {
+    "id": 24,
+    "title": "Import completeness",
+    "status": "Implemented within documented scope",
+    "evidence": "multiPartScoreImport.ts, partialMusicXmlImport.ts",
+    "scope": "Compatible part merging, pickups/irregular lengths and hidden rests; incompatible parts or unresolved measures require review."
+  },
+  {
+    "id": 25,
+    "title": "Import diagnostics",
+    "status": "Implemented within documented scope",
+    "evidence": "ImportComparisonReport.tsx, partialMusicXmlImport.ts",
+    "scope": "Consolidated import problems and measure review gates; PDF symbol evidence remains in its review panels."
+  },
+  {
+    "id": 26,
+    "title": "Recognition confidence",
+    "status": "Implemented within documented scope",
+    "evidence": "evidenceConfidence.ts, CandidateNavigator.tsx",
+    "scope": "Qualitative evidence tiers and remembered corrections; scores are not calibrated probabilities."
+  },
+  {
+    "id": 27,
+    "title": "Book navigation",
+    "status": "Implemented within documented scope",
+    "evidence": "BookNavigator.tsx, projectPracticeData.ts",
+    "scope": "Sequential thumbnails, exercise bookmarks/search and retained page indexes in backups."
+  },
+  {
+    "id": 28,
+    "title": "Source management",
+    "status": "Implemented within documented scope",
+    "evidence": "SourceDocuments.tsx, chartReviewLogic.ts",
+    "scope": "Several retained PDFs, explicit bar source binding and verified replacement."
+  },
+  {
+    "id": 29,
+    "title": "Editing behavior",
+    "status": "Implemented within documented scope",
+    "evidence": "ScoreWorkspace.tsx, measureEditing.ts",
+    "scope": "Add/overwrite/insert, selected/all-voice ripple and split/merge; unsupported boundary rhythms fail explicitly."
+  },
+  {
+    "id": 30,
+    "title": "Selection tools",
+    "status": "Implemented within documented scope",
+    "evidence": "ScorePhrasePanel.tsx",
+    "scope": "Select/filter voice, duration, dynamic, articulation, sticking and matching measure patterns."
+  },
+  {
+    "id": 31,
+    "title": "Musical validation",
+    "status": "Implemented within documented scope",
+    "evidence": "reviewedRhythmDiagnostics.ts, songChartLogic.ts",
+    "scope": "Coverage/overlap/tie/repeat validation and unresolved-import export/playback gates."
+  },
+  {
+    "id": 32,
+    "title": "Notation details",
+    "status": "Implemented within documented scope",
+    "evidence": "musicXmlExpression.ts, ChartStaffNotation.tsx",
+    "scope": "Rolls/buzz, grace, hats, rimshot/cross-stick/choke and fermata/hold metadata; unsupported symbols remain diagnostics."
+  },
+  {
+    "id": 33,
+    "title": "Text and annotations",
+    "status": "Implemented within documented scope",
+    "evidence": "ScoreAnnotationPanel.tsx, musicXmlExpression.ts",
+    "scope": "Rehearsal/cue/lyrics/technique/rudiment annotations and preserved original source text."
+  },
+  {
+    "id": 34,
+    "title": "Layout control",
+    "status": "Implemented within documented scope",
+    "evidence": "scoreLayoutRows.ts, notationExports.ts, printableScore.ts",
+    "scope": "Manual breaks, width, margins, page numbers and line grouping; direct PDF is raster notation."
+  },
+  {
+    "id": 35,
+    "title": "Transport controls",
+    "status": "Implemented within documented scope",
+    "evidence": "FractionalLoopPanel.tsx, SongChartEditor.tsx",
+    "scope": "Selected note seek, fractional loops, source bar navigation and pre-roll; waveform seeks audio preview."
+  },
+  {
+    "id": 36,
+    "title": "Practice modes",
+    "status": "Implemented within documented scope",
+    "evidence": "StudioSettingsPanel.tsx, chartPracticeSettings.ts",
+    "scope": "Tempo ladder, gaps, alternating hands, random starts and fading guidance."
+  },
+  {
+    "id": 37,
+    "title": "Audio guidance",
+    "status": "Implemented within documented scope",
+    "evidence": "SongChartEditor.tsx, StudioSettingsPanel.tsx",
+    "scope": "Browser spoken preparation counts/sticking and meter pulses; speech is guidance, not clock-accurate audio."
+  },
+  {
+    "id": 38,
+    "title": "Kit sound and mixing",
+    "status": "Implemented within documented scope",
+    "evidence": "kitSamplePlayer.ts, KitSamplesPanel.tsx",
+    "scope": "Generated layers, custom samples, per-voice mix/pan, substitution and mapping; generated layers are not commercial sampled kits."
+  },
+  {
+    "id": 39,
+    "title": "Backing-track workflow",
+    "status": "Implemented within documented scope",
+    "evidence": "SongBackingTrack.tsx, songBackingTrack.ts",
+    "scope": "Waveform/anchors, trim, segment fades and retained alternate takes."
+  },
+  {
+    "id": 40,
+    "title": "Recording",
+    "status": "Implemented within documented scope",
+    "evidence": "performanceHistory.ts, PracticeTools.tsx",
+    "scope": "Bounded MIDI takes, replay and successive performance comparison."
+  },
+  {
+    "id": 41,
+    "title": "Performance feedback",
+    "status": "Implemented within documented scope",
+    "evidence": "kitPerformance.ts, ChartStaffNotation.tsx",
+    "scope": "Timing error markers, dynamics/velocity consistency and tempo stability summaries."
+  },
+  {
+    "id": 42,
+    "title": "Calibration",
+    "status": "Implemented within documented scope",
+    "evidence": "PracticeTools.tsx, midiProfiles.ts",
+    "scope": "Observed bias plus independently verified offset, per-device profiles and validation worksheet; physical measurement required."
+  },
+  {
+    "id": 43,
+    "title": "Device support",
+    "status": "Implemented within documented scope",
+    "evidence": "midiService.ts, midiProfiles.ts",
+    "scope": "Custom channel/note maps, reconnect reconciliation and pedal controls; Bluetooth depends on browser/OS exposure."
+  },
+  {
+    "id": 44,
+    "title": "Practice history",
+    "status": "Implemented within documented scope",
+    "evidence": "PerformanceHistoryPanel.tsx, performanceHistory.ts",
+    "scope": "Passage recommendations, clean-take progress, tempo and session notes within bounded retained history."
+  },
+  {
+    "id": 45,
+    "title": "Learning tools",
+    "status": "Implemented within documented scope",
+    "evidence": "scoreLearning.ts, LearningPanel.tsx",
+    "scope": "Identify sticking/roll/grace transitions and build focused passage exercises."
+  },
+  {
+    "id": 46,
+    "title": "Project organization",
+    "status": "Implemented within documented scope",
+    "evidence": "projectOrganization.ts, chartTemplates.ts, songProjects.ts",
+    "scope": "Search/tags/folders/favourites/setlists/templates, duplicate checks and local teacher metadata."
+  },
+  {
+    "id": 47,
+    "title": "Recovery and storage",
+    "status": "Implemented within documented scope",
+    "evidence": "songProjects.ts, scoreRevisions.ts, ProjectReadiness.tsx",
+    "scope": "Previous saved-project recovery, revisions/workspace autosave, storage visibility and checked backups; legacy projects remain readable."
+  },
+  {
+    "id": 48,
+    "title": "Export choices",
+    "status": "Implemented within documented scope",
+    "evidence": "notationExports.ts, scoreAudioExport.ts, midiScore.ts",
+    "scope": "PDF/SVG/PNG/WAV and MusicXML/MIDI export; direct notation and MIDI voice isolation, selected passages and A4/Letter PDF."
+  },
+  {
+    "id": 49,
+    "title": "Interoperability",
+    "status": "Implemented within documented scope",
+    "evidence": "RC11_INTEROPERABILITY.md",
+    "scope": "Round-trip retention table and explicit format limits; real notation application/DAW validation still required."
+  },
+  {
+    "id": 50,
+    "title": "Accessibility",
+    "status": "Implemented within documented scope",
+    "evidence": "ChartStaffNotation.tsx, ScoreWorkspace.tsx",
+    "scope": "Keyboard editing, touch controls, labelled selection, text error markers and reduced motion; comprehensive reader/device audit remains manual."
+  },
+  {
+    "id": 51,
+    "title": "Localization",
+    "status": "Implemented within documented scope",
+    "evidence": "scoreLocalization.ts, staffCountLabels.ts",
+    "scope": "Core score controls/counting EN/ES/FR, compound/takadimi conventions; entire interface is not translated."
+  },
+  {
+    "id": 52,
+    "title": "Reliability and performance",
+    "status": "Implemented within documented scope",
+    "evidence": "rhythmIntervals.ts, ContinuousDrumScore.tsx, KitSamplesPanel.tsx",
+    "scope": "Interval-based coverage, windowed rendering, cancellation and asynchronous resource guards; no web-worker recognition pipeline."
+  },
+  {
+    "id": 53,
+    "title": "Release quality",
+    "status": "Implemented within documented scope",
+    "evidence": "RELEASE_CHECKLIST_RC11.md, tests/e2e/rc11-foundation.spec.ts",
+    "scope": "Unit/browser/source regression checks, notation exports and complete installation alongside upgrade; cross-browser/hardware checks listed separately."
+  },
+  {
+    "id": 54,
+    "title": "Optional collaboration",
+    "status": "Implemented within documented scope",
+    "evidence": "projectOrganization.ts, projectBundle.ts",
+    "scope": "Local teacher assignments/annotations and portable sharing; no hosted teacher/student collaboration service."
+  }
+]

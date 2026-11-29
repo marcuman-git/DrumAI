@@ -1,7 +1,7 @@
 {
   "name": "drummaster-ai",
   "private": true,
-  "version": "1.0.0-rc.10",
+  "version": "1.0.0-rc.11",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -26,6 +26,7 @@
     "framer-motion": "^14.5.0",
     "idb": "^8.0.4",
     "idb-keyval": "^6.3.0",
+    "jspdf": "^4.2.1",
     "lucide-react": "^1.61.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
