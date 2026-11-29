@@ -1,6 +1,6 @@
 import { sourceReferencePage, sourceComparisonPage, type SourceReferenceRequest } from './sourceReferenceNavigation'
 import type { RecognitionDraft } from './notationRecognition'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import { PdfRegionSelector } from './PdfRegionSelector'
 import { PdfInspectionPanel } from './PdfInspectionPanel'
 import {SourceCollection} from './SourceCollection'
@@ -19,7 +19,7 @@ export async function validatePdfReference(file: File) {
   if (header !== '%PDF-') throw new Error('This file does not have a valid PDF header.')
 }
 
-export function PdfChartReference({ onDraft, sourceReference }: { onDraft?: (draft: RecognitionDraft) => void; sourceReference?: SourceReferenceRequest | null } = {}) {
+export function PdfChartReference({ onDraft, sourceReference, incomingFile }: { incomingFile?:File|null; onDraft?: (draft: RecognitionDraft) => void; sourceReference?: SourceReferenceRequest | null } = {}) {
   const [collectionMode,setCollectionMode]=useState(false),[incoming,setIncoming]=useState<RecognitionDraft|null>(null),[inspection,setInspection]=useState<InspectionRequest|null>(null)
   const [reference, setReference] = useState<{ url: string; name: string; file: File } | null>(null)
   const [comparePage,setComparePage] = useState<number | null>(null)
@@ -53,7 +53,7 @@ export function PdfChartReference({ onDraft, sourceReference }: { onDraft?: (dra
     setMessage('PDF removed. Your editable chart is unchanged.')
   }
 
-  async function choose(file: File) {
+  const choose=useCallback(async (file: File) => {
     const request = ++generation.current
     try {
       await validatePdfReference(file)
@@ -69,7 +69,10 @@ export function PdfChartReference({ onDraft, sourceReference }: { onDraft?: (dra
     } catch (error) {
       if (request === generation.current) { setError(true); setMessage(error instanceof Error ? error.message : 'Unable to open this PDF.') }
     }
-  }
+  },[])
+
+  // oxlint-disable-next-line react/set-state-in-effect -- Synchronize an externally selected file with the local PDF viewer.
+  useEffect(()=>{if(incomingFile)void choose(incomingFile)},[incomingFile,choose])
 
   return <GlassCard layout={false} className="min-w-0 space-y-3">
     <h3 className="text-lg font-semibold">PDF Chart Reference</h3>
@@ -85,12 +88,13 @@ export function PdfChartReference({ onDraft, sourceReference }: { onDraft?: (dra
         <button onClick={clear} className="rounded border border-white/25 px-3 py-2 text-sm">Remove PDF</button>
       </div>
       <label className="block"><input aria-label="Collect multiple staffs and pages" type="checkbox" checked={collectionMode} onChange={e=>setCollectionMode(e.target.checked)}/>Collect reviewed sections across staffs and pages before sending.</label>
-      <PdfRegionSelector key={`region-${reference.url}`} file={reference.file} recoveryRequest={inspection} onDraft={draft=>{if(collectionMode)setIncoming(draft);else onDraft?.(draft)}} />
+      <div ref={previewRef} className={comparePage?"grid gap-3 lg:grid-cols-2":""}><div><RenderedPdfPage key={`${reference.url}-${page}-${sourceReference?.requestId}`} file={reference.file} initialPage={page??1} title="Rendered source PDF page"/><details><summary>Browser PDF fallback</summary>{comparePage&&<p className="text-sm">Source page {page}</p>}<iframe title="Local PDF chart preview" src={page ? `${reference.url}#page=${page}` : reference.url} className="h-[65vh] min-h-80 w-full rounded-lg border border-white/20 bg-zinc-100" /></details></div>
+      {comparePage&&<section aria-label="Comparison source page"><RenderedPdfPage key={`${reference.url}-${comparePage}-${sourceReference?.requestId}`} file={reference.file} initialPage={comparePage} title="Rendered comparison PDF page"/><details><summary>Browser comparison fallback</summary><p className="text-sm">Comparison page {comparePage}</p><a href={`${reference.url}#page=${comparePage}`} target="_blank" rel="noopener noreferrer" className="text-sm text-cyan-100">Open comparison page locally</a><iframe title="Local PDF comparison preview" src={`${reference.url}#page=${comparePage}`} className="h-[65vh] min-h-80 w-full rounded-lg border border-white/20 bg-zinc-100" /></details></section>}</div>
+      <details className="rounded border border-white/20 p-3"><summary className="cursor-pointer font-semibold">Analyze and review PDF notation</summary>      <PdfRegionSelector key={`region-${reference.url}`} file={reference.file} recoveryRequest={inspection} onDraft={draft=>{if(collectionMode)setIncoming(draft);else onDraft?.(draft)}} />
       <div hidden={!collectionMode}><SourceCollection key={reference.url} file={reference.file} incoming={incoming} onSend={onDraft} onInspect={request=>{setInspection(request);setPage(request.page);setComparePage(request.comparePage??null)}}/></div>
       {inspection?.crop&&<div className={inspection.compareCrop?'grid gap-3 lg:grid-cols-2':''}><SourceCropInspection file={reference.file} crop={inspection.crop} point={inspection.point}/>{inspection.compareCrop&&<SourceCropInspection file={reference.file} crop={inspection.compareCrop}/>}</div>}
       <PdfInspectionPanel key={reference.url} file={reference.file} />
-      <div ref={previewRef} className={comparePage?"grid gap-3 lg:grid-cols-2":""}><div><RenderedPdfPage key={`${reference.url}-${page}-${sourceReference?.requestId}`} file={reference.file} initialPage={page??1} title="Rendered source PDF page"/><details><summary>Browser PDF fallback</summary>{comparePage&&<p className="text-sm">Source page {page}</p>}<iframe title="Local PDF chart preview" src={page ? `${reference.url}#page=${page}` : reference.url} className="h-[65vh] min-h-80 w-full rounded-lg border border-white/20 bg-zinc-100" /></details></div>
-      {comparePage&&<section aria-label="Comparison source page"><RenderedPdfPage key={`${reference.url}-${comparePage}-${sourceReference?.requestId}`} file={reference.file} initialPage={comparePage} title="Rendered comparison PDF page"/><details><summary>Browser comparison fallback</summary><p className="text-sm">Comparison page {comparePage}</p><a href={`${reference.url}#page=${comparePage}`} target="_blank" rel="noopener noreferrer" className="text-sm text-cyan-100">Open comparison page locally</a><iframe title="Local PDF comparison preview" src={`${reference.url}#page=${comparePage}`} className="h-[65vh] min-h-80 w-full rounded-lg border border-white/20 bg-zinc-100" /></details></section>}</div>
+</details>
       <p className="text-xs text-zinc-400">Use your browser viewer for page navigation and zoom. If the preview is blank or unsupported on mobile, use Open PDF locally. Damaged or password-protected PDFs may require your device's PDF reader.</p>
     </>}
   </GlassCard>

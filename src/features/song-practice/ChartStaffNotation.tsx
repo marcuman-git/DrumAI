@@ -1,3 +1,4 @@
+import type {RhythmEvent} from './rhythmTypes'
 import {staffLayout,writtenHeadActive} from './scorePresentation'
 import {barMeter} from './meterModel'
 import {staffRestNotation} from './staffRestNotation'
@@ -5,7 +6,7 @@ import {reviewedNotationBeams} from './reviewedNotationBeams'
 import {durationNotation,sameTime} from './rhythmTime'
 import { barSlots } from './chartMeter'
 import { groupedGridNotation } from './gridNotationGrouping'
-import { useState,memo } from 'react'
+import { useState,useRef,memo } from 'react'
 import { staffCountLabel } from './staffCountLabels'
 import type { StaffCountMode } from './staffCountLabels'
 import { CHART_INSTRUMENTS, notesFor } from './songChartLogic'
@@ -13,9 +14,10 @@ import type { ChartBar } from './songChartLogic'
 const HEAD_Y = { 'Hi-hat': 50, Snare: 70, Kick: 90, Crash: 35, Ride: 45, 'Kick 2': 95, 'Floor tom 2': 85, 'Floor tom 1': 80, 'Tom 3': 75, 'Tom 2': 65, 'Tom 1': 60, 'Pedal hi-hat': 100, 'Open hi-hat': 50, China: 30, Splash: 40, 'Ride bell': 45 }
 
 /** Simultaneous sixteenth-note strikes share one stem on a percussion staff. */
-export const ChartStaffNotation=memo(function ChartStaffNotation({ bar, barNumber, activeStep, playheadStep, notationZoom=100, initialCountMode = 'eighth', countMode: controlledCountMode, onCountModeChange, instruments = CHART_INSTRUMENTS, nextBar, compact = false, dark = false, onSelectStep }: { notationZoom?:number; playheadStep?:number; compact?:boolean; dark?:boolean; onSelectStep?:(step:number)=>void; nextBar?:ChartBar; bar: ChartBar; barNumber: number; activeStep: number; initialCountMode?: StaffCountMode; countMode?: StaffCountMode; onCountModeChange?: (mode: StaffCountMode) => void; instruments?: readonly typeof CHART_INSTRUMENTS[number][] }) {
+export const ChartStaffNotation=memo(function ChartStaffNotation({ bar, barNumber, activeStep, playheadStep, notationZoom=100, initialCountMode = 'eighth', countMode: controlledCountMode, onCountModeChange, instruments = CHART_INSTRUMENTS, nextBar, compact = false, dark = false, onSelectStep, onSelectEvent,onMoveEvent,selectedEvent }: { onSelectEvent?:(event:RhythmEvent)=>void; onMoveEvent?:(event:RhythmEvent,step:number)=>void; selectedEvent?:Pick<RhythmEvent,'instrument'|'step'|'kind'>; notationZoom?:number; playheadStep?:number; compact?:boolean; dark?:boolean; onSelectStep?:(step:number)=>void; nextBar?:ChartBar; bar: ChartBar; barNumber: number; activeStep: number; initialCountMode?: StaffCountMode; countMode?: StaffCountMode; onCountModeChange?: (mode: StaffCountMode) => void; instruments?: readonly typeof CHART_INSTRUMENTS[number][] }) {
   const [localCountMode, setCountMode] = useState<StaffCountMode>(initialCountMode)
   const countMode = controlledCountMode ?? localCountMode
+  const drag=useRef<{event:RhythmEvent;x:number}|null>(null),movedClick=useRef(false)
   const [crashStyle, setCrashStyle] = useState<'ledger' | 'circle'>('ledger')
   const displayBar = groupedGridNotation(bar, countMode)
   const beams=reviewedNotationBeams(displayBar.rhythmEvents??[],['6/8','9/8','12/8'].includes(barMeter(bar))?6:4)
@@ -84,6 +86,7 @@ export const ChartStaffNotation=memo(function ChartStaffNotation({ bar, barNumbe
             </g>}
             <text data-testid={`staff-count-${step}`} x={x} y={133} textAnchor="middle" fontSize={11} fill={color}>{staffCountLabel(step, countMode,slots)}</text>
             {onSelectStep && <rect role="button" tabIndex={0} aria-label={`Start at bar ${barNumber}, slot ${step+1}`} x={x-spacing/2} y={0} width={spacing} height={145} fill="transparent" className="cursor-pointer focus-visible:stroke-cyan-600" onClick={()=>onSelectStep(step)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();onSelectStep(step)}}}/>}
+            {onSelectEvent&&instruments.flatMap(instrument=>{const event=displayBar.rhythmEvents?.find(e=>e.instrument===instrument&&sameTime(e.step,step)&&(e.kind==='note'||visibleRests.some(r=>r.instrument===instrument&&sameTime(r.step,step))));if(!event)return [];const y=event.kind==='rest'?75:HEAD_Y[instrument],selected=selectedEvent?.instrument===instrument&&sameTime(selectedEvent.step,step)&&selectedEvent.kind===event.kind;return [<g key={'edit-'+instrument}>{selected&&<rect x={x-11} y={y-12} width={22} height={24} rx={4} stroke="#67e8f9" strokeWidth={1.5} fill="none"/>}<rect role="button" tabIndex={0} aria-label={`Edit ${instrument} ${event.kind} in bar ${barNumber} at slot ${step+1}`} x={x-10} y={y-12} width={20} height={24} fill="transparent" className="cursor-pointer focus-visible:stroke-cyan-300" onClick={e=>{e.stopPropagation();if(movedClick.current){movedClick.current=false;return}onSelectEvent(event)}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();onSelectEvent(event)}}} onPointerDown={e=>{if(e.button!==0||event.kind!=='note'||!onMoveEvent)return;drag.current={event,x:e.clientX};e.currentTarget.setPointerCapture?.(e.pointerId)}} onPointerUp={e=>{const held=drag.current;drag.current=null;if(!held||!onMoveEvent)return;const rendered=e.currentTarget.ownerSVGElement?.getBoundingClientRect().width??width,delta=Math.round((e.clientX-held.x)*width/rendered/spacing);if(delta){movedClick.current=true;onMoveEvent(held.event,held.event.step+delta)}}} onPointerCancel={()=>{drag.current=null}}/></g>]})}
           </g>
         })}
       </svg>
