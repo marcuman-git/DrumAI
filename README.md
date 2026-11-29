@@ -1,8 +1,10 @@
-# DrumMaster AI — v1.0.0-rc.8
+# DrumMaster AI — v1.0.0-rc.9
 
 A local-first drum practice app with metronome, timing analysis, rudiments, stick control, reading, dictation, independence, grooves, fills, polyrhythm, odd-time, dynamics, speed training, song charts, analytics and a rule-based practice coach.
 
 Rc8 adds guided song setup, named sections and self-confirmed practice progression, aligned local backing audio and focused practice. It corrects the time signature, barlines and playback highlight. See [RC8_IMPROVEMENTS.md](RC8_IMPROVEMENTS.md) for scope and audio limitations.
+
+Rc9 adds a unified PDF/MusicXML/JSON input, continuous staff editing, note inspector, drag/nudge, multi-bar clipboard/repeats, range transformations, source review and printable exports. Start at Song Practice → Score editor. See [RC9_IMPROVEMENTS.md](RC9_IMPROVEMENTS.md) for the combined release and format limits.
 
 ## Run
 

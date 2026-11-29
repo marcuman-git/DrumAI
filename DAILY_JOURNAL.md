@@ -1,3 +1,7 @@
+# Current release: v1.0.0-rc.9
+
+See [RC9_IMPROVEMENTS.md](RC9_IMPROVEMENTS.md). Current checks: 628 unit tests, 13 Chromium browser tests, production build and source guards pass. All GitHub workflows remain manual-only. Earlier release notes below retain their historical scope.
+
 # Current release: v1.0.0-rc.8
 
 See [RC8_IMPROVEMENTS.md](RC8_IMPROVEMENTS.md). Current verification: 612 unit tests, eight Chromium browser tests, production build and source-regression guards pass. All GitHub workflows are manual-only. Physical MIDI/microphone/audio verification remains device-specific. Earlier release notes below retain their historical scope and checks.
