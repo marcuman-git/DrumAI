@@ -1,10 +1,11 @@
+import {barSlots} from './meterModel'
 import {sameTime} from './rhythmTime'
 import { reviewAfterBarEdits } from './chartReviewLogic'
 import { CHART_INSTRUMENTS, notesFor } from './chartKit'
 import type { ChartBar, ChartInstrument } from './chartKit'
 import type { SongChart } from './songChartLogic'
 import { checkReviewedRhythm, reviewedBar, validReviewedBar } from './reviewedRhythm'
-const slots=(bar:ChartBar)=>bar.beats===2?8:16
+const slots=barSlots
 export function boundaryTieVoices(bars:ChartBar[], index:number):ChartInstrument[] {
  if(index<1||!bars[index]?.rhythmEvents||!bars[index-1]?.rhythmEvents)return []
  return CHART_INSTRUMENTS.filter(instrument=>bars[index].rhythmEvents!.some(event=>event.instrument===instrument&&event.step===0&&event.kind==='note')&&bars[index-1].rhythmEvents!.some(event=>event.instrument===instrument&&event.kind==='note'&&sameTime(event.step+event.duration,slots(bars[index-1]))))

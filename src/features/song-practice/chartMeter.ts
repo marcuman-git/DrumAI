@@ -5,9 +5,11 @@ import type { ChartBar } from './chartKit'
 import type { RhythmEvent } from './rhythmTypes'
 import type { SongChart } from './songChartLogic'
 import { reviewedBar, validReviewedBar } from './reviewedRhythm'
-export type ChartMeter = '2/4' | '4/4'
-export function barSlots(bar: ChartBar) { return bar.beats === 2 ? 8 : 16 }
-export function chartSlots(chart: SongChart) { return chart.meter === '2/4' ? 8 : 16 }
+import {barSlots as slotsForBar,barMeter,chartOffsets,chartBarAt,chartTempo} from './meterModel'
+export {barMeter,chartOffsets,chartBarAt,chartTempo}
+export type ChartMeter = import('./meterModel').ScoreMeter
+export const barSlots=slotsForBar
+export function chartSlots(chart: SongChart,index=0) { return slotsForBar(chart.bars[index]) }
 /** Decompose unusual split fragments into supported values; note fragments continue with ties. */
 function fragments(event:RhythmEvent,start:number,length:number,continuation:boolean):RhythmEvent[] {
  const result:RhythmEvent[]=[]
@@ -18,6 +20,7 @@ export function changeChartMeter(chart: SongChart, meter: ChartMeter): SongChart
  if ((chart.meter ?? '4/4') === meter) return chart
  if(chart.pickupOffset!==undefined)throw new Error('Turn off pickup timing before converting meter; recheck the pickup after conversion.')
  if(!chart.bars.every((bar,index)=>validReviewedBar(bar,chart.bars[index-1])))throw new Error('Resolve invalid reviewed rhythm before meter conversion.')
+ if(!['2/4','4/4'].includes(meter)||!['2/4','4/4'].includes(chart.meter??'4/4'))throw Error('Use the per-bar meter editor for other meters; automatic split/join supports2/4 and4/4.')
  const bars: ChartBar[] = []; const labels: string[] = []
  if (meter === '2/4') {
   if (chart.bars.length > 128) throw new Error('Splitting would exceed256 bars. Use a shorter chart first.')

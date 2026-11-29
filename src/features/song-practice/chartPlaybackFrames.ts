@@ -1,3 +1,4 @@
+import {barSlots} from './meterModel'
 import {CHART_INSTRUMENTS} from './chartKit'
 import type {ChartBar,ChartInstrument} from './chartKit'
 import {chartScheduledHits} from './chartScheduledHits'
@@ -17,6 +18,6 @@ export function chartPlaybackFrames(bar:ChartBar,slot:number,entry:boolean,mode:
    onsets.set(hit.offset,instruments)
   }
  }
- if(staffCountLabel(slot,mode)&&!onsets.has(0))onsets.set(0,[])
+ if(staffCountLabel(slot,mode,barSlots(bar))&&!onsets.has(0))onsets.set(0,[])
  return [...onsets].sort(([a],[b])=>a-b).map(([offset,instruments])=>({step:slot+offset,offset,instruments}))
 }

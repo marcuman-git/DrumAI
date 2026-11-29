@@ -58,3 +58,20 @@ it('loads four source excerpt bars, selects a loop passage, and preserves song p
  expect(loadPracticeView(restored.id)).toMatchObject({bar:2,step:8,countMode:'quarter',zoom:125,loop:true})
  render(<SongChartEditor/>);expect(screen.getByLabelText('Score zoom')).toHaveValue('125');expect(screen.getByText(/Start at bar 3, slot 9/)).toBeInTheDocument()
 })
+
+it('plays mixed bar lengths and a source tempo change without adding silent-slot attacks',async()=>{
+ const {SNARE_STUDIES}=await import('../snare-study/snareStudies'),{snareStudyChart}=await import('../snare-study/snareStudyChart')
+ const chart=snareStudyChart(SNARE_STUDIES.find(s=>s.id==='mixed')!,60);chart.bars.forEach((bar,i)=>bar.tempo=i===1?120:60)
+ savePracticeWorkspace(chart,defaultPracticeView());setup('practice')
+ await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Play score'}));await Promise.resolve()})
+ await advance(2200);expect(screen.getByText(/Following bar 2/)).toBeInTheDocument()
+ await advance(1500);expect(screen.getByText(/Following bar 3/)).toBeInTheDocument()
+ await advance(4100);expect(screen.getByRole('button',{name:'Play score'})).toBeEnabled();expect(play).toHaveBeenCalledTimes(18)
+ const times=play.mock.calls.map(c=>c[1] as number);expect(times[4]-times[0]).toBeCloseTo(2,4);expect(times[5]-times[4]).toBeCloseTo(.25,4);expect(times[10]-times[0]).toBeCloseTo(3.5,4)
+})
+it('highlights the written roll head instead of a silent grid cell while roll strokes advance',async()=>{
+ const chart=newSongChart();chart.bars=[reviewedBar([{instrument:'Snare',kind:'note',step:0,duration:8,dynamic:2,roll:16,hand:'R'},{instrument:'Snare',kind:'rest',step:8,duration:8,dynamic:2}])]
+ savePracticeWorkspace(chart,defaultPracticeView());setup('edit');await start();await advance(1370)
+ expect(screen.getByRole('button',{name:'Snare step 6: rest'})).not.toHaveClass('ring-2');expect(screen.getByRole('button',{name:'Snare step 1: note'})).toHaveClass('ring-2')
+ expect(screen.getAllByTestId('staff-Snare-0').filter(node=>node.getAttribute('stroke')==='#b45309')).toHaveLength(1)
+})

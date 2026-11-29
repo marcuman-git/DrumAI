@@ -1,3 +1,4 @@
+import {SingleLineSnareReview} from './SingleLineSnareReview'
 import {distinctCandidateSelection,competingHeadIssues} from './distinctCandidateSelection'
 import {ChartStaffNotation} from './ChartStaffNotation'
 import {regularOnsetMapping} from './regularOnsetMapping'
@@ -161,7 +162,7 @@ export function NotationRecognitionPanel({ pixels, width, height, source, page, 
    else{try{applyReviewSession(pendingRestore.text)}catch(error){setMessage(error instanceof Error?error.message:'Review restore failed.')}setPendingRestore(null)}
   })
   useEffect(()=>{if(pendingRestore)processSessionRestore()},[pendingRestore])
-  return <section className="space-y-3 rounded-lg border border-amber-200/40 bg-amber-950/15 p-3" aria-label="Experimental notation recognition">
+  return <section className="space-y-3 rounded-lg border border-amber-200/40 bg-amber-950/15 p-3" aria-label="Experimental notation recognition"><SingleLineSnareReview pixels={pixels} width={width} height={height} source={source} page={page} sourceCrop={sourceCrop} onDraft={onDraft}/>
     <h4 className="font-semibold">Experimental Region-to-Chart Prototype</h4>
     <label className="block">Source legend reference notes<textarea aria-label="Source legend reference notes" maxLength={4000} value={legend} onChange={event=>{setLegend(event.target.value);setNotes(values=>values.map(note=>({...note,identityReview:undefined})));setConfirmed(false);setDraft(null)}} className="block w-full rounded bg-zinc-900 p-2" placeholder="Record the publisher, legend page and cymbal meanings you verified." /></label>
     <p>Checked review summary: {checkedNotes.length} candidates; {checkedNotes.filter(note=>identityStatus(note)==='verified').length} verified identities; {identityIssues.length} identity issues; {checkedNotes.filter(note=>valueHints[note.id]?.manualReviewed).length} manually reviewed durations. Legend notes are a reference, not automatic verification.</p>

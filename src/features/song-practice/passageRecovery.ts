@@ -1,3 +1,4 @@
+import {barMeter} from './meterModel'
 import {clearPickupReviews} from './collectionHistory'
 import {validDraftPickup} from './chartPickup'
 import {sourceFingerprint} from './sourceReviewSession'
@@ -24,7 +25,7 @@ export function validRecoveredDraft(d:RecognitionDraft,allowIncoming=false):bool
  if(!d||typeof d.source!=='string'||d.source.length>120||!Number.isInteger(d.page)||d.page<1||d.page>999)return false
  if(d.recovery!==undefined&&(typeof d.recovery!=='string'||d.recovery.length>8_000_000)||d.reviewSession!==undefined&&(typeof d.reviewSession!=='string'||d.reviewSession.length>1_000_000))return false
  if(!validDraftPickup(d))return false
- const bars=d.bars??[d.bar];if(!Array.isArray(bars)||!bars.length||bars.length>256||!bars[0])return false;if(bars.some(bar=>!bar||typeof bar!=='object'||bar.rhythmEvents!==undefined&&!Array.isArray(bar.rhythmEvents)))return false;if(bars.some(bar=>bar?.rhythmEvents?.some(e=>e.tieFromPrevious!==undefined&&typeof e.tieFromPrevious!=='boolean'||e.tieFromPrevious&&e.kind!=='note')))return false;const checked=allowIncoming?bars.map(bar=>{if(!bar?.rhythmEvents)return bar;const events=bar.rhythmEvents.map(e=>e.step===0?{...e,tieFromPrevious:false}:e);return {...bar,rhythmEvents:events,...Object.fromEntries(events.filter(e=>e.step===0&&e.kind==='note').map(e=>[e.instrument,(bar[e.instrument]??Array(16).fill(0)).map((n,i)=>i===0?e.dynamic:n)]))}}):bars;if(!bars.length||bars.length>256||!isSongChart({...newSongChart(),meter:bars[0].beats===2?'2/4':'4/4',bars:checked}))return false
+ const bars=d.bars??[d.bar];if(!Array.isArray(bars)||!bars.length||bars.length>256||!bars[0])return false;if(bars.some(bar=>!bar||typeof bar!=='object'||bar.rhythmEvents!==undefined&&!Array.isArray(bar.rhythmEvents)))return false;if(bars.some(bar=>bar?.rhythmEvents?.some(e=>e.tieFromPrevious!==undefined&&typeof e.tieFromPrevious!=='boolean'||e.tieFromPrevious&&e.kind!=='note')))return false;const checked=allowIncoming?bars.map(bar=>{if(!bar?.rhythmEvents)return bar;const events=bar.rhythmEvents.map(e=>e.step===0?{...e,tieFromPrevious:false}:e);return {...bar,rhythmEvents:events,...Object.fromEntries(events.filter(e=>e.step===0&&e.kind==='note').map(e=>[e.instrument,(bar[e.instrument]??Array(16).fill(0)).map((n,i)=>i===0?e.dynamic:n)]))}}):bars;if(!bars.length||bars.length>256||!isSongChart({...newSongChart(),meter:barMeter(bars[0]),bars:checked}))return false
  if(d.pages!==undefined&&(!Array.isArray(d.pages)||d.pages.length!==bars.length||d.pages.some(p=>!Number.isInteger(p)||p<1||p>999)))return false
  return d.references===undefined||Array.isArray(d.references)&&d.references.length===bars.length&&d.references.every(crops=>Array.isArray(crops)&&crops.length<=16&&crops.every(validSourceCrop))
 }

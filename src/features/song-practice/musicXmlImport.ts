@@ -1,3 +1,8 @@
+import {xmlExpression} from './musicXmlExpression'
+import {DYNAMIC_LEVELS} from './noteExpression'
+import type {DynamicMark} from './noteExpression'
+import {SCORE_METERS,meterSlots} from './meterModel'
+import type {ScoreMeter} from './meterModel'
 import {expandedMusicXmlMeasures} from './musicXmlRepeats'
 import {supportedDuration,alignedTime,tickTime,timeTick,sameTime} from './rhythmTime'
 import {fillReviewedRests,reviewedBar} from './reviewedRhythm'
@@ -28,7 +33,7 @@ export function importMusicXml(xml: string, partId?:string): SongChart {
   }
   const measures = expandedMusicXmlMeasures(part)
   if (!measures.length || measures.length > 256) throw new Error('Import between one and256 complete 2/4 or 4/4 bars.')
-  let divisions = 0; let bpm = 60; let meter: '2/4' | '4/4' | null = null; let chartMeter: '2/4' | '4/4' | null = null; let barsTempoSeen = false
+  let divisions = 0; let bpm = 60; let meter:ScoreMeter|null=null; let chartMeter:ScoreMeter|'mixed'|null=null; let firstBpm:number|null=null;let directionMark:DynamicMark|undefined,directionHairpin:RhythmEvent['hairpin'];let markRevision=0
    const openTies=new Map<ChartInstrument,number>(); const previousBars:ChartBar[]=[]
   const sharedVoices=new Map<string,Set<ChartInstrument>>()
   for(const note of part.querySelectorAll('note')){const instrument=mapping.get(note.querySelector('instrument')?.getAttribute('id')??'');const voice=text(note,'voice');if(instrument&&voice){const used=sharedVoices.get(voice)??new Set<ChartInstrument>();used.add(instrument);sharedVoices.set(voice,used)}}
@@ -36,15 +41,17 @@ export function importMusicXml(xml: string, partId?:string): SongChart {
     const attributes = measure.querySelector(':scope > attributes')
     if (attributes) {
       if (text(attributes, 'divisions')) divisions = Number(text(attributes, 'divisions'))
-      if (attributes.querySelector('time')) { const beats = text(attributes, 'time > beats'); meter = ['2', '4'].includes(beats) && text(attributes, 'time > beat-type') === '4' ? (beats === '2' ? '2/4' : '4/4') : null }
+      if (attributes.querySelector('time')) { const beats = text(attributes, 'time > beats'); const value=beats+'/'+text(attributes,'time > beat-type');meter=SCORE_METERS.includes(value as ScoreMeter)?value as ScoreMeter:null }
     }
     if (!meter || !Number.isFinite(divisions) || divisions <= 0) throw new Error('Explicit divisions and 2/4 or 4/4 meter are required.')
-    if (chartMeter && chartMeter !== meter) throw new Error('Mixed meters within a chart are not supported. Import separate sections.'); chartMeter = meter
-    const slots = meter === '2/4' ? 8 : 16
+    chartMeter=chartMeter&&chartMeter!==meter?'mixed':meter
+    const slots = meterSlots(meter)
     const tempo = measure.querySelector('sound[tempo]')?.getAttribute('tempo')
-    if (tempo) { const next = Number(tempo); if (!Number.isInteger(next) || next < 40 || next > 240) throw new Error('Tempo must be 40–240 BPM.'); if (barsTempoSeen && next !== bpm) throw new Error('Tempo changes within imported charts are not supported.'); bpm = next; barsTempoSeen = true }
-    const bar:ChartBar = { ...blankBar(), ...(meter === '2/4' ? { beats: 2 as const } : {}) }; let cursor = 0; let previous = 0; let extent = 0; let hasPrevious = false; let events:RhythmEvent[]=[];const graceCounts=new Map<ChartInstrument,number>(); const voiceMap=new Map<string,ChartInstrument>([...sharedVoices].filter(([,names])=>names.size===1).map(([voice,names])=>[voice,[...names][0]])); 
+    if (tempo) { const next = Number(tempo); if (!Number.isFinite(next) || next < 40 || next > 240) throw new Error('Tempo must be 40–240 BPM.'); bpm=next }
+    if(firstBpm===null){if(!Number.isInteger(bpm))throw Error('Base tempo must be a whole BPM.');firstBpm=bpm;}const bar:ChartBar={...blankBar(),meter,tempo:bpm}; let cursor = 0; let previous = 0; let extent = 0; let hasPrevious = false; let events:RhythmEvent[]=[];const graceCounts=new Map<ChartInstrument,number>(); const voiceMap=new Map<string,ChartInstrument>([...sharedVoices].filter(([,names])=>names.size===1).map(([voice,names])=>[voice,[...names][0]])); 
+    const appliedMarks=new Map<ChartInstrument,number>();
     for (const entry of Array.from(measure.children)) {
+      if(entry.localName==='direction'){const mark=entry.querySelector('dynamics')?.firstElementChild?.localName;if(mark&&Object.hasOwn(DYNAMIC_LEVELS,mark)){directionMark=mark as DynamicMark;markRevision++}const wedge=entry.querySelector('wedge')?.getAttribute('type');if(wedge==='crescendo'||wedge==='diminuendo'){directionHairpin=wedge;markRevision++}if(wedge==='stop'){const end=cursor+Number(text(entry,'offset')||0)/divisions*4;for(const event of events)if(event.hairpin&&!event.hairpinEnd)event.hairpinEnd=end;directionHairpin=undefined};continue}
       if (!['note','backup','forward'].includes(entry.localName)) continue
       if(entry.querySelector('grace')){const name=mapping.get(entry.querySelector('instrument')?.getAttribute('id')??'');if(!name||entry.querySelector('rest'))throw Error('Grace notes require a mapped percussion instrument.');const count=(graceCounts.get(name)??0)+1;if(count>2)throw Error('Only flam and drag grace groups are supported.');graceCounts.set(name,count);continue}
       if(entry.querySelector('time-modification')&&(text(entry,'actual-notes')!=='3'||text(entry,'normal-notes')!=='2'))throw Error('Only3:2 triplets are supported; expand other tuplets manually.')
@@ -62,12 +69,14 @@ export function importMusicXml(xml: string, partId?:string): SongChart {
         if(stop && !sameTime(openTies.get(instrument)??-99,start) || !stop && openTies.has(instrument))throw new Error('Unsupported or broken tie. Ties must join adjacent reviewed notes of the same instrument.')
         if(stop)openTies.delete(instrument);if(tieStart)openTies.set(instrument,start+duration)
         if(!stop)bar[instrument]![Math.floor(start)] = dynamic
-        if(supportedDuration(duration))events.push({instrument,step:start,duration:tickTime(timeTick(duration)),kind:'note',dynamic,...(graceCounts.has(instrument)?{grace:graceCounts.get(instrument) as 1|2}:{}),...(text(entry,'other-articulation')?{articulation:text(entry,'other-articulation') as RhythmEvent['articulation']}:{}),...(stop?{tieFromPrevious:true}:{})});graceCounts.delete(instrument)
+        const expression=xmlExpression(entry,duration);if((directionMark||directionHairpin)&&appliedMarks.get(instrument)!==markRevision){expression.mark??=directionMark;expression.hairpin??=directionHairpin;appliedMarks.set(instrument,markRevision)}
+        if(supportedDuration(duration))events.push({...expression,instrument,step:start,duration:tickTime(timeTick(duration)),kind:'note',dynamic,...(graceCounts.has(instrument)?{grace:graceCounts.get(instrument) as 1|2}:{}),...(text(entry,'other-articulation')?{articulation:text(entry,'other-articulation') as RhythmEvent['articulation']}:{}),...(stop?{tieFromPrevious:true}:{})});graceCounts.delete(instrument)
       }
       if(entry.localName==='note' && entry.querySelector('rest')) { if(entry.querySelector('tie'))throw new Error('Rests cannot be tied.'); const instrument=voiceMap.get(text(entry,'voice'))??(mapping.size===0?'Snare':undefined); if(instrument && supportedDuration(duration))events.push({instrument,step:start,duration:duration as RhythmEvent['duration'],kind:'rest',dynamic:2,...(entry.getAttribute('print-object')==='no'?{restOrigin:'gap' as const}:entry.getAttribute('print-object')==='yes'?{restOrigin:'explicit' as const}:{})}) }
       if (!chord) { previous = cursor; cursor=tickTime(timeTick(cursor+duration)); hasPrevious = entry.localName === 'note' }
       extent = Math.max(extent, start + duration)
     }
+    if(directionHairpin)throw Error('Cross-bar hairpins require explicit per-bar expression review.');
     for(const [instrument,end] of openTies){if(!sameTime(end,slots))throw new Error('Tie does not reach the next bar.');openTies.set(instrument,0)}
     if (!sameTime(extent,slots)) throw new Error('Pickup or incomplete bars require manual entry.')
     if(graceCounts.size)throw Error('Grace note group has no following main note.');
@@ -78,5 +87,5 @@ export function importMusicXml(xml: string, partId?:string): SongChart {
     return bar
   })
   if(openTies.size)throw new Error('Tie start has no following continuation.')
-  return { id: crypto.randomUUID(), title: (text(document.documentElement, 'work-title') || 'Imported MusicXML').slice(0, 80), bpm, bars, ...(chartMeter === '2/4' ? { meter: '2/4' as const } : {}) }
+  return { id: crypto.randomUUID(), title: (text(document.documentElement, 'work-title') || 'Imported MusicXML').slice(0, 80), bpm:firstBpm??60, bars,...(measures.some((m,i)=>Number(m.getAttribute('data-source-index'))!==i)?{barLabels:measures.map(m=>'Source bar '+(Number(m.getAttribute('data-source-index'))+1))}:{}), ...(chartMeter&&chartMeter!=='4/4'?{meter:chartMeter}:{}) }
 }

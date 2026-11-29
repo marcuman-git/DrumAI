@@ -1,0 +1,8 @@
+import {expect,it} from 'vitest'
+import {expandedMusicXmlMeasures} from './musicXmlRepeats'
+const parse=(parts:string)=>new DOMParser().parseFromString('<part>'+parts+'</part>','application/xml').documentElement
+const measure=(n:number,sign='')=>`<measure number="${n}">${sign}</measure>`
+it('takes Da Capo once and stops at Fine on the return',()=>{const part=parse(measure(1)+measure(2,'<direction><sound fine="yes"/></direction>')+measure(3,'<direction><sound dacapo="yes"/></direction>'));expect(expandedMusicXmlMeasures(part).map(m=>m.getAttribute('number'))).toEqual(['1','2','3','1','2'])})
+it('takes a labelled Dal Segno return then To Coda without repeating the navigation command',()=>{const part=parse(measure(1)+measure(2,'<sound segno="S"/>')+measure(3,'<sound tocoda="C"/>')+measure(4,'<sound dalsegno="S"/>')+measure(5,'<sound coda="C"/>')+measure(6,'<sound fine="yes"/>'));expect(expandedMusicXmlMeasures(part).map(m=>m.getAttribute('number'))).toEqual(['1','2','3','4','2','3','5','6'])})
+it('blocks missing and ambiguous labelled targets',()=>{expect(()=>expandedMusicXmlMeasures(parse(measure(1,'<sound dalsegno="missing"/>')))).toThrow('target');expect(()=>expandedMusicXmlMeasures(parse(measure(1,'<sound segno="S"/>')+measure(2,'<sound segno="S"/>')+measure(3,'<sound dalsegno="S"/>')))).toThrow('target')})
+it('recognizes explicit D.C. al Fine words and a Fine direction',()=>{const part=parse(measure(1)+measure(2,'<direction><direction-type><words>Fine</words></direction-type></direction>')+measure(3,'<direction><direction-type><words>D.C. al Fine</words></direction-type></direction>'));expect(expandedMusicXmlMeasures(part).map(m=>m.getAttribute('number'))).toEqual(['1','2','3','1','2'])})

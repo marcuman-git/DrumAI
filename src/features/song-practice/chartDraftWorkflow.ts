@@ -1,3 +1,4 @@
+import {barMeter} from './meterModel'
 import {isSongChart,newSongChart} from './songChartLogic'
 import type {SongChart} from './songChartLogic'
 import type {RecognitionDraft} from './notationRecognition'
@@ -6,7 +7,7 @@ import {newChartReview} from './chartReviewLogic'
 function draftReferences(d:RecognitionDraft){return (d.bars??[d.bar]).map((_,i)=>{const crops=structuredClone(d.references?.[i]),page=crops?.[0]?.page??d.pages?.[i]??d.page;return {status:'Pending' as const,page,crops,additionalPages:[...new Set(crops?.map(c=>c.page)??[])].filter(p=>p!==page),notes:'PDF draft; verify against the source.',signature:''}})}
 export function createChartFromDraft(d:RecognitionDraft):SongChart {
  if(!validRecoveredDraft(d))throw new Error('Resolve draft rhythm, source references and pickup verification before creating a chart.')
- const chart={...newSongChart(),title:d.source.replace(/\.pdf$/i,'').slice(0,80)||'Reviewed PDF chart',meter:d.bar.beats===2?'2/4' as const:'4/4' as const,bars:structuredClone(d.bars??[d.bar]),pickupOffset:d.pickup?.offset,review:{source:d.source,bars:draftReferences(d)}}
+ const chart={...newSongChart(),title:d.source.replace(/\.pdf$/i,'').slice(0,80)||'Reviewed PDF chart',meter:barMeter(d.bar),bars:structuredClone(d.bars??[d.bar]),pickupOffset:d.pickup?.offset,review:{source:d.source,bars:draftReferences(d)}}
  if(!isSongChart(chart))throw new Error('Invalid reviewed chart.')
  return chart
 }

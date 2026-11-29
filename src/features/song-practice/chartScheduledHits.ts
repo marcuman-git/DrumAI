@@ -1,4 +1,6 @@
 import {chartPlaybackNote} from './chartTieReview'
+import {expressionLevel} from './noteExpression'
 import type {ChartBar,ChartInstrument} from './chartKit'
 export function chartScheduledHits(bar:ChartBar,instrument:ChartInstrument,slot:number,entry=false){if(!bar.rhythmEvents){const dynamic=chartPlaybackNote(bar,instrument,slot,entry);return dynamic?[{offset:0,dynamic,grace:undefined,articulation:undefined}]:[]}
- return bar.rhythmEvents.filter(e=>e.instrument===instrument&&e.kind==='note'&&Math.floor(e.step)===slot&&(!e.tieFromPrevious||entry&&e.step===0)).map(e=>({offset:e.step-slot,dynamic:e.dynamic,grace:e.grace,articulation:e.articulation}))}
+ return bar.rhythmEvents.filter(e=>e.instrument===instrument&&e.kind==='note'&&(!e.tieFromPrevious||entry&&e.step===0)).flatMap(e=>Array.from({length:e.roll??1},(_,i)=>{const step=e.step+i*e.duration/(e.roll??1);return {offset:step-slot,step,dynamic:e.dynamic,grace:i===0?e.grace:undefined,articulation:e.articulation,expression:expressionLevel(bar,instrument,step),hand:e.hand?(Math.floor(i/2)%2?e.hand==='R'?'L':'R':e.hand):undefined}})).filter(hit=>Math.floor(hit.step)===slot)
+}

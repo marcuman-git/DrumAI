@@ -1,3 +1,4 @@
+import {chartOffsets} from './meterModel'
 import { chartSlots } from './chartMeter'
 import { CHART_INSTRUMENTS, notesFor } from './chartKit'
 import type { SongChart } from './songChartLogic'
@@ -10,7 +11,7 @@ export function validPickup(chart: SongChart): boolean {
  return CHART_INSTRUMENTS.every(name=>notesFor(bar,name).slice(0,offset).every(note=>note===0)) && !bar.rhythmEvents?.some(event=>event.kind==='note'&&event.step<offset)
 }
 export function playbackStart(chart: SongChart, startBar: number): number {
- return startBar*chartSlots(chart)+(startBar===0&&validPickup(chart)?chart.pickupOffset??0:0)
+ return chartOffsets(chart)[startBar]+(startBar===0&&validPickup(chart)?chart.pickupOffset??0:0)
 }
 
 export interface ReviewedPickup { offset:number; signature:string }

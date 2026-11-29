@@ -17,8 +17,8 @@ export function applyReviewedBarEdit(chart:SongChart,index:number,events:RhythmE
  const issues=reviewedEditTieIssues(chart,index,events)
  if(issues.incoming.length||!checkReviewedRhythm(events,barSlots(original),chart.bars[index-1]).valid)throw new Error('Resolve gaps, overlaps, overflows and incoming ties before applying.')
  if(issues.outgoing.length&&!detachOutgoing)throw new Error('This edit breaks ties into the next bar. Restore their preceding notes or explicitly detach them.')
- const bars=[...chart.bars];bars[index]=reviewedBar(events,barSlots(original),bars[index-1])
- if(issues.outgoing.length){const next=bars[index+1];bars[index+1]=reviewedBar(next.rhythmEvents!.map(event=>event.step===0&&issues.outgoing.includes(event.instrument)?{...event,tieFromPrevious:false}:event),barSlots(next),bars[index])}
+ const bars=[...chart.bars];bars[index]={...original,...reviewedBar(events,barSlots(original),bars[index-1]),meter:original.meter,tempo:original.tempo}
+ if(issues.outgoing.length){const next=bars[index+1];bars[index+1]={...next,...reviewedBar(next.rhythmEvents!.map(event=>event.step===0&&issues.outgoing.includes(event.instrument)?{...event,tieFromPrevious:false}:event),barSlots(next),bars[index]),meter:next.meter,tempo:next.tempo}}
  if(!bars.every((bar,position)=>validReviewedBar(bar,bars[position-1])))throw new Error('Resolve the remaining chart tie or duration errors before applying.')
  return {...chart,bars,review:reviewAfterBarEdits(chart,bars)}
 }

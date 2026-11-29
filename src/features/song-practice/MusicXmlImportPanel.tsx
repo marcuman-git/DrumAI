@@ -6,7 +6,7 @@ import type { SongChart } from './songChartLogic'
 export function MusicXmlImportPanel({ disabled, onImport }: { disabled: boolean; onImport: (chart: SongChart) => void }) {
   const [sourceXml,setSourceXml]=useState(''),[parts,setParts]=useState<MusicXmlPartChoice[]>([]),[partId,setPartId]=useState('')
   const [draft, setDraft] = useState<SongChart | null>(null)
-  const [message, setMessage] = useState('Local import: choose a percussion track from MusicXML, complete 2/4 or 4/4 bars (one meter per chart), fine reviewed timing, supported GM kit voices, adjacent ties,3:2 triplets, flam/drag and bounded repeats/endings. Compressed .mxl, other tuplets, nested repeats, mixed meters and tempo changes require manual preparation.')
+  const [message, setMessage] = useState('Local import: choose a percussion track from MusicXML, complete supported quarter/eighth-denominator bars, per-bar meters and tempos, fine reviewed timing, supported GM kit voices, adjacent ties,3:2 triplets, flam/drag and bounded repeats/endings. Compressed .mxl, other tuplets, nested repeats, unresolved navigation targets require manual preparation.')
   const generation = useRef(0)
   return <section className="space-y-2 rounded border border-cyan-300/40 p-3" aria-label="MusicXML import">
     <h4 className="font-semibold">Import MusicXML</h4>
