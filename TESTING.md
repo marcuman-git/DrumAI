@@ -1,3 +1,7 @@
+# Current release: v1.0.0-rc.8
+
+See [RC8_IMPROVEMENTS.md](RC8_IMPROVEMENTS.md). Current verification: 612 unit tests, eight Chromium browser tests, production build and source-regression guards pass. All GitHub workflows are manual-only. Physical MIDI/microphone/audio verification remains device-specific. Earlier release notes below retain their historical scope and checks.
+
 # Testing
 
 Run `npm ci`, `npm run test:unit`, and `npm run build`. Browser tests: `npx playwright install --with-deps chromium`, then `npm run test:e2e`. Existing GitHub Actions and Docker workflows remain available; upload the entire release before running them.

@@ -1,3 +1,7 @@
+# Current release: v1.0.0-rc.8
+
+See [RC8_IMPROVEMENTS.md](RC8_IMPROVEMENTS.md). Current verification: 612 unit tests, eight Chromium browser tests, production build and source-regression guards pass. All GitHub workflows are manual-only. Physical MIDI/microphone/audio verification remains device-specific. Earlier release notes below retain their historical scope and checks.
+
 # v1.0.0-rc.3 — remove invented rest glyphs
 
 The highlighted symbols were generated per-instrument coverage rests, not detected noteheads. Composite staff rendering now shows shared silence once, retains explicitly reviewed/source-anchored rest glyphs, and hides inactive-voice coverage gaps while other instruments play. Legacy charts benefit without reanalysis; underlying timing and playback remain intact. Rest display intent is preserved through saves and MusicXML print-object flags. See REST_NOTATION_FIX.md.

@@ -1,6 +1,8 @@
-# DrumMaster AI — v1.0.0-rc.6
+# DrumMaster AI — v1.0.0-rc.8
 
 A local-first drum practice app with metronome, timing analysis, rudiments, stick control, reading, dictation, independence, grooves, fills, polyrhythm, odd-time, dynamics, speed training, song charts, analytics and a rule-based practice coach.
+
+Rc8 adds guided song setup, named sections and self-confirmed practice progression, aligned local backing audio and focused practice. It corrects the time signature, barlines and playback highlight. See [RC8_IMPROVEMENTS.md](RC8_IMPROVEMENTS.md) for scope and audio limitations.
 
 ## Run
 
@@ -10,9 +12,9 @@ Use a current Node version supported by Vite. Run `npm ci`, then `npm run dev`. 
 
 Load a local PDF, crop a staff, analyze it, review selected noteheads and ambiguous cymbal identities, compare beam/flag evidence, and assign onsets and durations. Fill rests only after checking the source. Use the musical timing resolver to combine note values, connected beams, simultaneous columns and explicit anchors; ambiguous placements remain reviewable. Confirm the reviewed draft before creating or appending a chart. Reviewed grid cells are read-only; edit durations directly. See TIMING_UPDATE.md. Staff previews suppress inactive-voice coverage rests while another instrument plays; shared silence appears once. Explicitly reviewed source rests remain available. See REST_NOTATION_FIX.md. PDF detection is experimental and does not guarantee complete transcription. Keep source PDFs separately; backups preserve references, not PDF bytes.
 
-Charts support 2/4 and 4/4, up to256 bars, labels, selected sections, looping, pickups, source references, review status and undo/redo. Existing sixteenth-slot grid charts remain compatible. Reviewed events use finer timing for32nds,64ths, dotted values and3:2 triplets. Count-label selection groups grid notation; it never rewrites reviewed durations.
+Charts support 2/4, 3/4, 4/4, 5/4, 6/8, 7/8, 9/8 and 12/8, including mixed meters and tempo maps, up to256 bars, labels, selected sections, looping, pickups, source references, review status and undo/redo. Existing sixteenth-slot grid charts remain compatible. Reviewed events use finer timing for32nds,64ths, dotted values and3:2 triplets. Count-label selection groups grid notation; it never rewrites reviewed durations.
 
-MusicXML imports one mapped percussion part with complete bars, a single meter and constant tempo. Supported repeats and numbered endings expand to explicit bars. Nested repeats, other tuplets, mixed meters, tempo changes and incomplete imported measures require manual preparation. Export requires complete reviewed bars. Files must be uncompressed, without DTD/entities, and below8 MB. Grace groups support flam/drag; listed articulations retain their reviewed identity. Synthesized articulation and35 ms grace spacing approximate performance.
+MusicXML imports one mapped percussion part with complete supported-meter bars and per-bar tempo maps. Supported repeats, numbered endings and bounded D.C./D.S./Coda navigation expand to explicit source-labelled bars. Nested repeats, other tuplets, ambiguous navigation and incomplete imported measures require manual preparation. Export requires complete reviewed bars. Files must be uncompressed, without DTD/entities, and below8 MB. Grace groups support flam/drag; listed articulations retain their reviewed identity. Synthesized articulation and35 ms grace spacing approximate performance.
 
 ## Data and recovery
 
