@@ -1,3 +1,9 @@
+import {audibleScoreTime} from './scorePresentation'
+import {SongSectionPractice} from './SongSectionPractice'
+import {SongSetupGuide} from './SongSetupGuide'
+import {SongBackingTrack} from './SongBackingTrack'
+import type {AttachedBacking} from './SongBackingTrack'
+import {scheduleBackingSegment} from './songBackingTrack'
 import {SCORE_METERS} from './meterModel'
 import {setBarMeter,blankMeterBar} from './barMeterEditing'
 import {barSlots,barMeter,chartOffsets,chartBarAt,chartTempo,chartTempoRange} from './meterModel'
@@ -25,7 +31,7 @@ import type { StaffCountMode } from './staffCountLabels'
 import { changeChartMeter, chartSlots } from './chartMeter'
 import type { RecognitionDraft } from './notationRecognition'
 import { normalizeReview } from './chartReviewLogic'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useMemo } from 'react'
 import { GlassCard } from '../../shared/components/GlassCard'
 import { createGroovePlayer } from '../groove-library/grooveAudio'
 import { startPracticeSession, stopPracticeSession, trackPracticeEvent } from '../../core/services/storage/practiceEvents'
@@ -39,9 +45,12 @@ import { MusicXmlImportPanel } from './MusicXmlImportPanel'
 
 function canAppendDraftChart(chart:SongChart,draft:RecognitionDraft){try{appendReviewedDraft(chart,draft);return true}catch{return false}}
 function canCreateDraftChart(draft:RecognitionDraft){try{createChartFromDraft(draft);return true}catch{return false}}
-export function SongChartEditor({ recognitionDraft, onDraftConsumed, onSourceReference, initialWorkspaceMode = 'practice' }: { initialWorkspaceMode?:'practice'|'edit'; recognitionDraft?: RecognitionDraft | null; onDraftConsumed?: () => void; onSourceReference?: (reference: SourceReferenceRequest) => void } = {}) {
+export function SongChartEditor({ recognitionDraft, onDraftConsumed, onSourceReference, onOpenSources, initialWorkspaceMode = 'practice' }: { onOpenSources?:()=>void; initialWorkspaceMode?:'practice'|'edit'; recognitionDraft?: RecognitionDraft | null; onDraftConsumed?: () => void; onSourceReference?: (reference: SourceReferenceRequest) => void } = {}) {
   const { chart, setChart, commitChart, resetChart, canUndo, canRedo, undo, redo } = useChartHistory()
   const [workspaceMode,setWorkspaceMode]=useState(initialWorkspaceMode)
+  const [focus,setFocus]=useState(()=>loadPracticeView(chart.id).focus??false)
+  const [backing,setBacking]=useState<AttachedBacking|null>(null)
+  const [playhead,setPlayhead]=useState<ScorePosition|undefined>(undefined)
   const [zoom,setZoom]=useState(()=>loadPracticeView(chart.id).zoom)
   const [follow,setFollow]=useState(()=>loadPracticeView(chart.id).follow)
   const [seekPosition,setSeekPosition]=useState<ScorePosition>(()=>{const view=loadPracticeView(chart.id);return {bar:Math.min(view.bar,chart.bars.length-1),step:view.step}})
@@ -70,10 +79,10 @@ export function SongChartEditor({ recognitionDraft, onDraftConsumed, onSourceRef
   const [message, setMessage] = useState('Click cells to cycle: rest  to  note  to  ghost  to  accent  to  rest. Each bar is 4/4 with sixteen slots.')
   const viewSong=useRef(chart.id)
   // oxlint-disable-next-line react/set-state-in-effect -- Restore this song's view from external device storage.
-  useEffect(()=>{if(viewSong.current===chart.id)return;viewSong.current=chart.id;const view=loadPracticeView(chart.id);if(view.instruments)setVisible(view.instruments);setCountMode(view.countMode);setLoop(view.loop);setVolume(view.volume);setZoom(view.zoom);setFollow(view.follow);setSeekPosition({bar:Math.min(view.bar,chart.bars.length-1),step:Math.min(view.step,chartSlots(chart,Math.min(view.bar,chart.bars.length-1))-1)})},[chart])
-  const checkpoint=useRef({chart,view:{instruments:visible,countMode,loop,volume,zoom,follow,bar:seekPosition.bar,step:seekPosition.step}})
-  useLayoutEffect(()=>{checkpoint.current={chart,view:{instruments:visible,countMode,loop,volume,zoom,follow,bar:playing?activeBar:Math.min(seekPosition.bar,chart.bars.length-1),step:playing&&active>=0?active:Math.min(seekPosition.step,chartSlots(chart,Math.min(seekPosition.bar,chart.bars.length-1))-1)}}})
-  useEffect(()=>{const timer=window.setTimeout(()=>{setWorkspaceMessage(savePracticeWorkspace(checkpoint.current.chart,checkpoint.current.view)?'Practice workspace saved on this device.':'Workspace could not be saved. Export chart JSON to keep your work.')},600);return()=>window.clearTimeout(timer)},[chart,countMode,loop,volume,zoom,follow,seekPosition,playing,visible])
+  useEffect(()=>{if(viewSong.current===chart.id)return;viewSong.current=chart.id;const view=loadPracticeView(chart.id);if(view.instruments)setVisible(view.instruments);setCountMode(view.countMode);setLoop(view.loop);setVolume(view.volume);setZoom(view.zoom);setFollow(view.follow);setFocus(view.focus??false);setSeekPosition({bar:Math.min(view.bar,chart.bars.length-1),step:Math.min(view.step,chartSlots(chart,Math.min(view.bar,chart.bars.length-1))-1)})},[chart])
+  const checkpoint=useRef({chart,view:{instruments:visible,countMode,loop,volume,zoom,follow,focus,bar:seekPosition.bar,step:seekPosition.step}})
+  useLayoutEffect(()=>{checkpoint.current={chart,view:{instruments:visible,countMode,loop,volume,zoom,follow,focus,bar:playing?activeBar:Math.min(seekPosition.bar,chart.bars.length-1),step:playing&&active>=0?active:Math.min(seekPosition.step,chartSlots(chart,Math.min(seekPosition.bar,chart.bars.length-1))-1)}}})
+  useEffect(()=>{const timer=window.setTimeout(()=>{setWorkspaceMessage(savePracticeWorkspace(checkpoint.current.chart,checkpoint.current.view)?'Practice workspace saved on this device.':'Workspace could not be saved. Export chart JSON to keep your work.')},600);return()=>window.clearTimeout(timer)},[chart,countMode,loop,volume,zoom,follow,focus,seekPosition,playing,visible])
   useEffect(()=>()=>{savePracticeWorkspace(checkpoint.current.chart,checkpoint.current.view)},[])
   const generation = useRef(0)
   const owned = useRef<{ context: AudioContext; timer: number; frame: number; session: string | null; bars: number; cycleBars: number } | null>(null)
@@ -87,7 +96,7 @@ export function SongChartEditor({ recognitionDraft, onDraftConsumed, onSourceRef
       if (resource.session) stopPracticeSession('song-practice', resource.session, { source: 'chart', completedBars: resource.bars, completedCycles: Math.floor(resource.bars / resource.cycleBars) })
       void resource.context.close(); owned.current = null
     }
-    if (updateUI) { setPlaying(false); setCountBeat(null); setActive(-1); setSounding([]) }
+    if (updateUI) { setPlayhead(undefined);setPlaying(false); setCountBeat(null); setActive(-1); setSounding([]) }
   }
   useEffect(() => {
     const onHidden = () => { if (document.hidden) { stop(); setMessage('Chart stopped because this tab was hidden. Session saved.') } }
@@ -95,6 +104,7 @@ export function SongChartEditor({ recognitionDraft, onDraftConsumed, onSourceRef
     return () => { document.removeEventListener('visibilitychange', onHidden); stop(false) }
   }, [])
   const start = async (position?:ScorePosition) => {
+    backing?.pausePreview();
     if(!isSongChart(chart)){setMessage('Resolve invalid chart timing or settings before playback.');return}
     stop(); const token = generation.current
     setCycles(0); if ((chart.training ?? defaultTraining()).enabled) { setLoop(true); config.current.loop = true }
@@ -108,14 +118,16 @@ export function SongChartEditor({ recognitionDraft, onDraftConsumed, onSourceRef
       owned.current = resource
       const selectedSection=chartSection(chart); const section=position&& (position.bar<selectedSection.start||position.bar>selectedSection.end)?{start:position.bar,end:chart.bars.length-1}:selectedSection; const offsets=chartOffsets(chart); let first = position ? offsets[position.bar]+Math.floor(position.step) : playbackStart(chart, section.start); let partialOffset=position?position.step%1:0; const limit = offsets[section.end+1]
       resource.cycleBars=section.end-section.start+1
-      let index = first; let next = audio.currentTime + 0.04; let end: number | null = null
+      let index = first; let next = audio.currentTime + (backing?.id===chart.id&&backing.settings.enabled ? .08 : .04); let end: number | null = null
       const training = chart.training ?? defaultTraining(); let scheduledCycles = 0
       let remainingCount = chart.countIn ? 4 : 0; let countIndex = 0
+      const spans:Array<{bar:number;step:number;start:number;end:number}> = []
+      const attached=backing?.id===chart.id&&backing.settings.enabled?backing:null
       const visuals: { index: number; time: number; boundary: boolean; count?: number; sounding?: string[] }[] = []
       const schedule = () => {
         if (token !== generation.current) return
         if (end !== null && config.current.loop && (!training.enabled || scheduledCycles < training.repetitions)) { end = null; first = playbackStart(config.current.chart,section.start); index = first }
-        while (end === null && next < audio.currentTime + 0.04) {
+        while (end === null && next < audio.currentTime + (attached ? .2 : .04)) {
           let current = config.current
           if (remainingCount > 0) {
             const time = Math.max(next, audio.currentTime)
@@ -136,11 +148,13 @@ export function SongChartEditor({ recognitionDraft, onDraftConsumed, onSourceRef
             current = config.current
             first = playbackStart(current.chart,section.start); index = first
           }
-          const time = Math.max(next, audio.currentTime)
+          const time = next
           const intervalOffset=partialOffset;partialOffset=0
           const barIndex=chartBarAt(current.chart,index),bar=current.chart.bars[barIndex],slot=index-offsets[barIndex],bpm=chartTempo(current.chart,barIndex)
+          if(attached&&(index===first||slot===0))scheduleBackingSegment(audio,attached.buffer,current.chart,barIndex,slot+intervalOffset,time,attached.settings)
+          spans.push({bar:barIndex,step:slot+intervalOffset,start:time,end:time+(1-intervalOffset)*60/bpm/4})
           for (const instrument of CHART_INSTRUMENTS) {
-            for(const hit of chartScheduledHits(bar,instrument,slot,index===first)){if(hit.offset<intervalOffset)continue;const onset=time+(hit.offset-intervalOffset)*60/bpm/4;const level=current.volume*mixLevel(current.chart.mix??defaultMix(),instrument);if(level<=0)continue;for(let grace=hit.grace??0;grace>0;grace--)play(instrument,Math.max(audio.currentTime,onset-grace*.035),true,level*.35);play(instrument,onset,hit.dynamic===1,level*('expression' in hit?hit.expression:1)*(hit.dynamic===3?1.35:.8),hit.articulation)}
+            for(const hit of chartScheduledHits(bar,instrument,slot,index===first)){if(hit.offset<intervalOffset)continue;const onset=time+(hit.offset-intervalOffset)*60/bpm/4;if(onset<audio.currentTime-.035)continue;const level=current.volume*mixLevel(current.chart.mix??defaultMix(),instrument);if(level<=0)continue;for(let grace=hit.grace??0;grace>0;grace--)play(instrument,Math.max(audio.currentTime,onset-grace*.035),true,level*.35);play(instrument,onset,hit.dynamic===1,level*('expression' in hit?hit.expression:1)*(hit.dynamic===3?1.35:.8),hit.articulation)}
 
           }
           for (const frame of chartPlaybackFrames(bar,slot,index===first,current.countMode,current.chart.mix,current.volume)) {
@@ -153,7 +167,10 @@ export function SongChartEditor({ recognitionDraft, onDraftConsumed, onSourceRef
       }
       const animate = () => {
         if (token !== generation.current) return
-        while (visuals.length && visuals[0].time <= audio.currentTime) {
+        const audible=audibleScoreTime(audio,performance.now())
+        while(spans.length>1&&spans[0].end<=audible)spans.shift()
+        const span=spans[0];if(span&&audible>=span.start&&audible<span.end)setPlayhead({bar:span.bar,step:span.step+(audible-span.start)/(span.end-span.start)*(1-span.step%1)})
+        while (visuals.length && visuals[0].time <= audible) {
           const item = visuals.shift()!
           if (item.count !== undefined) { setCountBeat(item.count); continue }
           if (!resource.session) resource.session = startPracticeSession('song-practice', { source: 'chart', chartTitle: chart.title, bpm: config.current.chart.bpm, chartBars: chart.bars.length, sectionStart: section.start + 1, sectionEnd: section.end + 1 })
@@ -164,7 +181,7 @@ export function SongChartEditor({ recognitionDraft, onDraftConsumed, onSourceRef
             void trackPracticeEvent('song-practice', 'score', { source: 'chart', completedBars: resource.bars, completedCycles: Math.floor(resource.bars / resource.cycleBars), bpm: config.current.chart.bpm, measuredTiming: false }, resource.session)
           } else { const bar=chartBarAt(chart,item.index),step=item.index-chartOffsets(chart)[bar];setActiveBar(bar);setActive(step);setSounding(item.sounding??[]);setSeekPosition({bar,step}) }
         }
-        if (end !== null && audio.currentTime >= end) {
+        if (end !== null && audible >= end) {
           if (config.current.loop && (!training.enabled || scheduledCycles < training.repetitions)) schedule()
           else { stop(); setMessage(training.enabled && scheduledCycles >= training.repetitions ? 'Repetition target completed. Session saved.' : 'Chart completed. Session saved.'); return }
         }
@@ -178,10 +195,10 @@ export function SongChartEditor({ recognitionDraft, onDraftConsumed, onSourceRef
       stop(); setMessage('Chart audio could not start. Check browser audio permissions and retry.')
     }
   }
-  const persist = (update: boolean) => {
+  const persist = (update: boolean, keepIdentity=false) => {
     try {
-      const entry: SongChart = { ...normalizeReview(chart), id: update ? selectedSave : crypto.randomUUID(), title: chart.title.trim() }
-      const next = update ? saved.map((item) => item.id === selectedSave ? entry : item) : [...saved, entry]
+      const entry: SongChart = { ...normalizeReview(chart), id: update ? selectedSave||chart.id : keepIdentity?chart.id:crypto.randomUUID(), title: chart.title.trim() }
+      const next = update ? saved.map((item) => item.id === (selectedSave||chart.id) ? entry : item) : [...saved, entry]
       saveSongCharts(next); savePracticeWorkspace(entry,checkpoint.current.view); setSaved(next); resetChart(entry); setSelectedSave(entry.id); setMessage(update ? 'Selected chart updated.' : 'New chart saved on this device.')
     } catch { setMessage('Could not save. Enter a title and check browser storage.') }
   }
@@ -196,12 +213,12 @@ export function SongChartEditor({ recognitionDraft, onDraftConsumed, onSourceRef
   const detectedMeter=detectedBars[0]?barMeter(detectedBars[0]):'4/4'
   const detectedCompatible=detectedBars.every(bar=>barMeter(bar)===detectedMeter)
   const shownBar = playing ? activeBar : Math.min(selectedBar, chart.bars.length - 1)
-  const presentInstruments=CHART_INSTRUMENTS.filter(name=>chart.bars.some(bar=>notesFor(bar,name).some(Boolean)||bar.rhythmEvents?.some(event=>event.instrument===name&&event.kind==='note')))
-  const scoreInstruments=visible.filter(name=>presentInstruments.includes(name))
-  const scorePosition=playing?{bar:activeBar,step:active}:{bar:Math.min(seekPosition.bar,chart.bars.length-1),step:Math.min(seekPosition.step,chartSlots(chart)-1)}
+  const presentInstruments=useMemo(()=>CHART_INSTRUMENTS.filter(name=>chart.bars.some(bar=>notesFor(bar,name).some(Boolean)||bar.rhythmEvents?.some(event=>event.instrument===name&&event.kind==='note'))),[chart])
+  const scoreInstruments=useMemo(()=>visible.filter(name=>presentInstruments.includes(name)),[visible,presentInstruments])
+  const scorePosition=playing?{bar:activeBar,step:active}:{bar:Math.min(seekPosition.bar,chart.bars.length-1),step:Math.min(seekPosition.step,chartSlots(chart,Math.min(seekPosition.bar,chart.bars.length-1))-1)}
   return <div className="space-y-3">
     <div className="flex flex-wrap items-center gap-2"><button aria-pressed={workspaceMode==='practice'} onClick={()=>setWorkspaceMode('practice')} className="min-h-11 rounded border px-4 py-2">Practice score</button><button aria-pressed={workspaceMode==='edit'} onClick={()=>setWorkspaceMode('edit')} className="min-h-11 rounded border px-4 py-2">Edit and import</button><span role="status" className="text-xs text-zinc-400">{workspaceMessage}</span></div>
-    {workspaceMode==='practice'&&<><div className="flex flex-wrap items-center gap-2"><label>Saved drum charts <select aria-label="Open saved drum chart" disabled={playing} value={selectedSave} onChange={event=>{const entry=saved.find(item=>item.id===event.target.value);if(entry){resetChart(structuredClone(entry));setSelectedSave(entry.id);setSelectedBar(0)}}} className="rounded bg-zinc-900 p-2"><option value="">Choose a saved song</option>{saved.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}</select></label><button disabled={playing} onClick={()=>persist(!!selectedSave)} className="min-h-11 rounded border px-3 py-2">Save score</button><button disabled={playing} onClick={()=>{commitChart(backInBlackPracticeExcerpt());setSelectedSave('');setSelectedBar(0);setMessage('Loaded four manually encoded source excerpt bars. Undo in Edit and import restores the previous chart. Save score to keep this excerpt.')}} className="min-h-11 rounded border px-3 py-2">Load Back in Black excerpt</button></div><ContinuousDrumScore key={chart.id+':'+chart.bars.length} chart={chart} instruments={scoreInstruments} countMode={countMode} onCountMode={setCountMode} playing={playing} position={scorePosition} onPosition={position=>{setSeekPosition(position);setSelectedBar(position.bar)}} onPlay={()=>void start({...scorePosition,step:scorePosition.bar===0?Math.max(scorePosition.step,chart.pickupOffset??0):scorePosition.step})} onStop={()=>{setSeekPosition({...scorePosition,step:Math.max(0,scorePosition.step)});stop();setMessage('Score stopped. Session saved.')}} loop={loop} onLoop={()=>setLoop(value=>!value)} onRange={(start,end,enableLoop=true)=>{setChart(current=>({...current,section:{start,end}}));setSeekPosition({bar:start,step:start===0?chart.pickupOffset??0:0});if(enableLoop)setLoop(true)}} volume={volume} onVolume={setVolume} zoom={zoom} onZoom={setZoom} follow={follow} onFollow={setFollow} onTempo={bpm=>{const next={...chart,bpm};if(isSongChart(next))setChart(next);else setMessage('This base tempo would put a source tempo outside40–240 BPM.')}}/><div role="status" className="text-sm text-cyan-100">{countBeat!==null?'Count-in: '+countBeat+' / 4':playing?sounding.length?'Scheduled strokes: '+sounding.join(', '):'Rest — keep counting':message}</div><details><summary className="cursor-pointer text-sm">Shown drum voices</summary><div className="flex flex-wrap gap-3">{presentInstruments.map(name=><label key={name}><input type="checkbox" checked={visible.includes(name)} onChange={event=>changeVisible(event.target.checked?CHART_INSTRUMENTS.filter(item=>item===name||visible.includes(item)):visible.filter(item=>item!==name))}/>{name}</label>)}</div></details><ChartPracticeControls compactTraining chart={chart} setChart={setChart} playing={playing} cycles={cycles} instruments={scoreInstruments}/>{recognitionDraft&&<p role="alert">A reviewed draft is ready. Open Edit and import to create or append its chart.</p>}</>}
+    {workspaceMode==='practice'&&<><div hidden={focus} className="flex flex-wrap items-center gap-2"><label>Saved drum charts <select aria-label="Open saved drum chart" disabled={playing} value={selectedSave} onChange={event=>{const entry=saved.find(item=>item.id===event.target.value);if(entry){resetChart(structuredClone(entry));setSelectedSave(entry.id);setSelectedBar(0)}}} className="rounded bg-zinc-900 p-2"><option value="">Choose a saved song</option>{saved.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}</select></label><button disabled={playing} onClick={()=>persist(!!selectedSave||saved.some(item=>item.id===chart.id),true)} className="min-h-11 rounded border px-3 py-2">Save score</button><button disabled={playing} onClick={()=>{commitChart(backInBlackPracticeExcerpt());setSelectedSave('');setSelectedBar(0);setMessage('Loaded four manually encoded source excerpt bars. Undo in Edit and import restores the previous chart. Save score to keep this excerpt.')}} className="min-h-11 rounded border px-3 py-2">Load Back in Black excerpt</button></div><div hidden={focus} className="space-y-3"><SongSetupGuide chart={chart} playing={playing} onImport={entry=>{resetChart(entry);setSelectedBar(0);setSeekPosition({bar:0,step:entry.pickupOffset??0});setSelectedSave('')}} onEdit={()=>setWorkspaceMode('edit')} onSources={onOpenSources} onReady={()=>setMessage('Select a passage, then Play score.')}/><SongSectionPractice key={'sections:'+chart.id} chart={chart} playing={playing} onChart={setChart} onRange={(start,end)=>{setChart(current=>({...current,section:{start,end}}));setSeekPosition({bar:start,step:start===0?chart.pickupOffset??0:0});setLoop(true)}}/><SongBackingTrack key={'backing:'+chart.id} chart={chart} playing={playing} onTrack={setBacking}/></div><ContinuousDrumScore focus={focus} onFocus={setFocus} playhead={playhead} tempoLocked={backing?.id===chart.id&&backing.settings.enabled} key={chart.id+':'+chart.bars.length} chart={chart} instruments={scoreInstruments} countMode={countMode} onCountMode={setCountMode} playing={playing} position={scorePosition} onPosition={position=>{setSeekPosition(position);setSelectedBar(position.bar)}} onPlay={()=>void start({...scorePosition,step:scorePosition.bar===0?Math.max(scorePosition.step,chart.pickupOffset??0):scorePosition.step})} onStop={()=>{setSeekPosition({...scorePosition,step:Math.max(0,scorePosition.step)});stop();setMessage('Score stopped. Session saved.')}} loop={loop} onLoop={()=>setLoop(value=>!value)} onRange={(start,end,enableLoop=true)=>{setChart(current=>({...current,section:{start,end}}));setSeekPosition({bar:start,step:start===0?chart.pickupOffset??0:0});if(enableLoop)setLoop(true)}} volume={volume} onVolume={setVolume} zoom={zoom} onZoom={setZoom} follow={follow} onFollow={setFollow} onTempo={bpm=>{const next={...chart,bpm};if(isSongChart(next))setChart(next);else setMessage('This base tempo would put a source tempo outside40–240 BPM.')}}/><div role="status" className="text-sm text-cyan-100">{countBeat!==null?'Count-in: '+countBeat+' / 4':playing?sounding.length?'Scheduled strokes: '+sounding.join(', '):'Rest — keep counting':message}</div><details hidden={focus}><summary className="cursor-pointer text-sm">Shown drum voices</summary><div className="flex flex-wrap gap-3">{presentInstruments.map(name=><label key={name}><input type="checkbox" checked={visible.includes(name)} onChange={event=>changeVisible(event.target.checked?CHART_INSTRUMENTS.filter(item=>item===name||visible.includes(item)):visible.filter(item=>item!==name))}/>{name}</label>)}</div></details><div hidden={focus}><ChartPracticeControls compactTraining chart={chart} setChart={setChart} playing={playing} cycles={cycles} instruments={scoreInstruments}/></div>{recognitionDraft&&<p role="alert">A reviewed draft is ready. Open Edit and import to create or append its chart.</p>}</>}
     <div hidden={workspaceMode!=='edit'} className="grid gap-3 lg:grid-cols-[2fr_1fr]">
     <GlassCard layout={false} className="min-w-0 space-y-3">
       <h3 className="text-lg font-semibold">Editable Drum Chart</h3>
@@ -210,7 +227,7 @@ export function SongChartEditor({ recognitionDraft, onDraftConsumed, onSourceRef
       <div className="flex flex-wrap gap-2"><button disabled={playing || !canUndo} onClick={() => { undo(); setConfirmClear(false) }} className="rounded border border-white/25 px-3 py-2 disabled:opacity-40">Undo</button><button disabled={playing || !canRedo} onClick={() => { redo(); setConfirmClear(false) }} className="rounded border border-white/25 px-3 py-2 disabled:opacity-40">Redo</button><button disabled={playing} onClick={() => setConfirmClear(true)} className="rounded border border-amber-300/40 px-3 py-2 disabled:opacity-40">Clear current bar</button></div>
       {confirmClear && !playing && <div role="alert" className="rounded-lg border border-amber-300 bg-amber-950/50 p-3"><p>Clear notes in bar {shownBar + 1}? Other bars, labels, and saved charts stay unchanged.</p><div className="mt-2 flex gap-2"><button onClick={() => { setChart((current) => ({ ...current, bars: current.bars.map((bar, index) => index === shownBar ? blankMeterBar(barMeter(current.bars[shownBar])) : bar) })); setConfirmClear(false); setMessage('Bar cleared. Undo can restore its notes.') }} className="rounded bg-amber-700 px-3 py-2">Confirm clear bar</button><button onClick={() => setConfirmClear(false)} className="rounded border border-white/30 px-3 py-2">Cancel clear</button></div></div>}
       <p className="text-xs text-zinc-400">Undo/Redo retains the latest 50 chart edits during this visit. Disabled during playback. Saving, loading, or importing starts a new edit history; Undo does not change saved files or practice history.</p>
-      <p className="text-xs text-zinc-400">Editable 4/4 grid with synchronized staff notation. Experimental PDF drafts require manual verification. Chart playback is separate from uploaded song audio.</p>
+      <p className="text-xs text-zinc-400">Editable 4/4 grid with synchronized staff notation. Experimental PDF drafts require manual verification. Attach aligned audio in practice view to play a local backing track with this score.</p>
       <div className="grid gap-2 sm:grid-cols-2"><label className="text-sm">Style tag<input aria-label="Chart style" disabled={playing} maxLength={40} value={chart.style ?? ''} onChange={(event) => setChart((current) => ({ ...current, style: event.target.value }))} className="mt-1 w-full rounded border border-white/25 bg-zinc-900 p-2" placeholder="Rock, Funk..." /></label><label className="text-sm">Difficulty<select aria-label="Chart difficulty" disabled={playing} value={chart.difficulty ?? 'Beginner'} onChange={(event) => setChart((current) => ({ ...current, difficulty: event.target.value as SongChart['difficulty'] }))} className="mt-1 w-full rounded border border-white/25 bg-zinc-900 p-2">{['Beginner', 'Intermediate', 'Advanced', 'Expert'].map((value) => <option key={value}>{value}</option>)}</select></label></div>
       <button disabled={playing} onClick={() => { const copy = { ...structuredClone(chart), id: crypto.randomUUID(), title: (chart.title + ' copy').slice(0, 80) }; resetChart(copy); setSelectedSave(''); setSelectedBar(0); setMessage('Whole chart duplicated into editor. Save as new to retain it; original save is unchanged.') }} className="rounded border border-white/25 px-3 py-2 disabled:opacity-40">Duplicate whole chart</button>
       <label className="block text-sm">Chart title<input aria-label="Chart title" disabled={playing} maxLength={80} value={chart.title} onChange={(event) => setChart((current) => ({ ...current, title: event.target.value }))} className="mt-1 w-full rounded-lg border border-cyan-300/40 bg-zinc-800 p-2" /></label>
@@ -246,7 +263,7 @@ export function SongChartEditor({ recognitionDraft, onDraftConsumed, onSourceRef
       <ChartReviewChecklist chart={chart} disabled={playing} onSelectBar={setSelectedBar}/>
       <p aria-label="Selected section timing">Selected section: {chartTimingSummary(chart).beats} beats, {chartTimingSummary(chart).seconds.toFixed(2)} seconds at {chart.bpm} BPM per cycle; count-in {chartTimingSummary(chart).countInSeconds.toFixed(2)} seconds once. Starts at bar {chartTimingSummary(chart).startBar+1}, slot {chartTimingSummary(chart).startStep+1}. Tempo edits affect upcoming timing.</p>
       <details aria-label="Chart correction summary"><summary>Review chart corrections and source references</summary>{chartCorrectionSummary(chart).map(item=><p key={item.index}>Bar {item.index+1}: {item.review}; {item.durationMode} durations; source page {item.sourcePage??'not set'}, {item.sourceCrops} retained crop(s).</p>)}<p>Reviewed status applies only to the current bar signature. Check pending source interpretations before saving.</p></details>
-      <label className="block text-sm">Tempo {chart.bpm} BPM<input aria-label="Chart BPM" type="range" min={40} max={240} value={chart.bpm} onChange={event=>{const value=Number(event.target.value),range=chartTempoRange(chart);if(value>=range.min&&value<=range.max)setChart(current=>({...current,bpm:value}));else setMessage('Base tempo exceeds the safe range for this tempo map.')}} className="mt-2 w-full accent-cyan-400" /></label>
+      <label className="block text-sm">Tempo {chart.bpm} BPM<input aria-label="Chart BPM" disabled={playing&&backing?.id===chart.id&&backing.settings.enabled} type="range" min={40} max={240} value={chart.bpm} onChange={event=>{const value=Number(event.target.value),range=chartTempoRange(chart);if(value>=range.min&&value<=range.max)setChart(current=>({...current,bpm:value}));else setMessage('Base tempo exceeds the safe range for this tempo map.')}} className="mt-2 w-full accent-cyan-400" /></label>
       <label className="block text-sm">Volume {Math.round(volume * 100)}%<input aria-label="Chart volume" type="range" min={0} max={1} step={0.01} value={volume} onChange={(event) => setVolume(Number(event.target.value))} className="mt-2 w-full accent-cyan-400" /></label>
       <div className="flex flex-wrap gap-2"><button disabled={playing} onClick={() => void start()} className="rounded bg-cyan-700 px-3 py-2 disabled:opacity-40">{playing ? countBeat !== null ? 'Counting in' : 'Playing' : 'Play chart'}</button><button disabled={!playing} onClick={() => { stop(); setMessage('Chart stopped. Session saved.') }} className="rounded border border-white/30 px-3 py-2 disabled:opacity-40">Stop chart</button><button aria-pressed={loop} onClick={() => setLoop((current) => !current)} className="rounded border border-white/30 px-3 py-2">Loop {loop ? 'On' : 'Off'}</button></div>
       <ChartPracticeControls chart={chart} setChart={setChart} playing={playing} cycles={cycles} instruments={visible} />

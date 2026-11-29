@@ -1,0 +1,41 @@
+import {cleanup,fireEvent,render,screen} from '@testing-library/react'
+import {afterEach,expect,it,vi} from 'vitest'
+import {ChartStaffNotation} from './ChartStaffNotation'
+import {reviewedBar,fillReviewedRests} from './reviewedRhythm'
+import {staffLayout,audibleScoreTime} from './scorePresentation'
+import type {SongChart} from './songChartLogic'
+import {blankBar,newSongChart,isSongChart} from './songChartLogic'
+import {ContinuousDrumScore} from './ContinuousDrumScore'
+import {SongSectionPractice} from './SongSectionPractice'
+import {songSections,labelSection,recordSongRound,nextSongPractice,loadSongPlan} from './songPracticePlan'
+import {SongSetupGuide} from './SongSetupGuide'
+import {backingSegment,scheduleBackingSegment} from './songBackingTrack'
+afterEach(()=>{cleanup();localStorage.clear()})
+const four=()=>reviewedBar([0,4,8,12].map(step=>({instrument:'Snare',kind:'note',step,duration:4,dynamic:2,hand:'R'})))
+it('stacks 4/4 and barlines outside notes in compact layout and holds a quarter head at the eighth count',()=>{
+ render(<ChartStaffNotation compact dark bar={four()} barNumber={1} activeStep={2} playheadStep={2.5} instruments={['Snare']}/>);const top=screen.getByTestId('meter-numerator'),bottom=screen.getByTestId('meter-denominator');expect(top).toHaveAttribute('x',bottom.getAttribute('x')!);expect(top.getAttribute('x')).toBe('46');const start=screen.getByTestId('staff-start-barline'),end=screen.getByTestId('staff-end-barline');expect(Number(start.getAttribute('x1'))).toBeLessThan(Number(top.getAttribute('x')));expect(Number(end.getAttribute('x1'))).toBeGreaterThan(staffLayout(true,16).x(15));expect(screen.getByTestId('written-highlight-Snare-0')).toBeInTheDocument();expect(screen.queryByTestId('written-highlight-Snare-2')).not.toBeInTheDocument();expect(Number(screen.getByTestId('score-playhead').getAttribute('x'))).toBeCloseTo(staffLayout(true,16).x(2.5)-.75)
+})
+it('does not light a previous note across a real rest or after playback stops',()=>{
+ const bar=reviewedBar(fillReviewedRests([{instrument:'Snare',kind:'note',step:0,duration:2,dynamic:2}],'Snare'));const view=render(<ChartStaffNotation compact dark bar={bar} barNumber={1} activeStep={2} instruments={['Snare']}/>);expect(screen.queryByTestId('written-highlight-Snare-0')).not.toBeInTheDocument();view.rerender(<ChartStaffNotation compact dark bar={bar} barNumber={1} activeStep={-1} instruments={['Snare']}/>);expect(screen.queryByTestId('score-playhead')).not.toBeInTheDocument()
+})
+it('reads output timestamps for audible cursor and safely falls back to output latency',()=>{
+ expect(audibleScoreTime({currentTime:4,getOutputTimestamp:()=>({contextTime:3.8,performanceTime:1000})} as AudioContext,1050)).toBeCloseTo(3.85);expect(audibleScoreTime({currentTime:4,outputLatency:.1} as AudioContext,0)).toBeCloseTo(3.9);expect(audibleScoreTime({currentTime:4} as AudioContext,0)).toBe(4)
+})
+it('saves named section ranges in chart labels and suggests difficult passages or a faster tempo after three confirmed rounds',()=>{
+ let chart:SongChart={...newSongChart(),bars:[blankBar(),blankBar(),blankBar()],section:{start:1,end:2}};chart=labelSection(chart,'Chorus');expect(isSongChart(chart)).toBe(true);expect(songSections(chart)).toEqual([{name:'Unlabelled',start:0,end:0},{name:'Chorus',start:1,end:2}]);for(let i=0;i<3;i++)recordSongRound(chart,false);expect(nextSongPractice(chart,loadSongPlan()).bpm).toBe(62);recordSongRound(chart,true);expect(nextSongPractice(chart,loadSongPlan()).bpm).toBe(55);const changed={...chart,bars:chart.bars.map((b,i)=>i===1?{...b,Snare:b.Snare.map((n,j)=>j===0?2:n)}:b)};expect(nextSongPractice(changed,loadSongPlan()).bpm).toBe(60)
+})
+it('requires self-confirmation before adding a clean round',()=>{
+ render(<SongSectionPractice chart={newSongChart()} playing={false} onChart={vi.fn()} onRange={vi.fn()}/>);const record=screen.getByRole('button',{name:'Record clean round'});expect(record).toBeDisabled();fireEvent.click(screen.getByLabelText('I played this passage cleanly at the displayed tempo'));fireEvent.click(record);expect(record).toBeDisabled();expect(loadSongPlan()[0].clean).toBe(1)
+})
+it('maps mixed meters, partial seeking and tempo-scaled backing to recording time without count-in offsets',()=>{
+ const chart={...newSongChart(),bpm:120,meter:'mixed' as const,bars:[{...blankBar(),meter:'3/4' as const,tempo:60},{...blankBar(),meter:'4/4' as const,tempo:90}]},settings={id:chart.id,offset:2,referenceBpm:60,volume:.5,enabled:true};const segment=backingSegment(chart,1,4,10,settings,40)!;expect(segment.offset).toBeCloseTo(2+3+2/3);expect(segment.rate).toBe(2);expect(segment.duration).toBe(2);expect(segment.scoreDuration).toBe(1);expect(backingSegment(chart,1,4,10,settings,1)).toBeNull();const start=vi.fn(),source={buffer:null,playbackRate:{value:1},connect:vi.fn(),start},gain={gain:{value:0},connect:vi.fn()},context={currentTime:0,createBufferSource:()=>source,createGain:()=>gain,destination:{}};scheduleBackingSegment(context as unknown as AudioContext,{duration:40} as AudioBuffer,chart,1,4,10,settings);expect(start).toHaveBeenCalledWith(10,segment.offset,2);expect(source.playbackRate.value).toBe(2)
+})
+it('gates guided practice on reviewing the source and keeps manual edits accessible',()=>{
+ const edit=vi.fn();render(<SongSetupGuide chart={newSongChart()} playing={false} onImport={vi.fn()} onEdit={edit} onReady={vi.fn()}/>);fireEvent.click(screen.getByRole('button',{name:'Use current chart'}));expect(screen.getByRole('button',{name:'Continue to practice setup'})).toBeDisabled();fireEvent.click(screen.getByLabelText('I checked the drum part and timing against the source'));fireEvent.click(screen.getByRole('button',{name:'Continue to practice setup'}));expect(screen.getByRole('button',{name:'Ready to practice'})).toBeEnabled()
+})
+it('score shortcuts do not intercept tempo entry and focused mode keeps playback controls',()=>{
+ const chart=newSongChart(),play=vi.fn(),tempo=vi.fn(),focus=vi.fn();render(<ContinuousDrumScore chart={chart} instruments={['Snare']} countMode="eighth" onCountMode={vi.fn()} playing={false} position={{bar:0,step:0}} onPosition={vi.fn()} onPlay={play} onStop={vi.fn()} loop={false} onLoop={vi.fn()} onRange={vi.fn()} volume={.3} onVolume={vi.fn()} zoom={100} onZoom={vi.fn()} follow onFollow={vi.fn()} onTempo={tempo} onFocus={focus}/>);fireEvent.keyDown(screen.getByLabelText('Score tempo'),{key:' '});expect(play).not.toHaveBeenCalled();fireEvent.keyDown(screen.getByRole('region',{name:'Continuous drum score'}),{key:' '});expect(play).toHaveBeenCalledOnce();fireEvent.keyDown(screen.getByRole('region',{name:'Continuous drum score'}),{key:'f'});expect(focus).toHaveBeenCalledWith(true)
+})
+it('clears an older difficult tempo when the same passage is reviewed at a slower tempo and respects tempo-map limits',()=>{const chart=newSongChart();recordSongRound(chart,true);const slower={...chart,bpm:55};for(let i=0;i<3;i++)recordSongRound(slower,false);expect(nextSongPractice(slower,loadSongPlan()).bpm).toBe(57);const mapped={...chart,bpm:120,bars:[{...blankBar(),tempo:60},{...blankBar(),tempo:120}]};for(let i=0;i<3;i++)recordSongRound(mapped,false);expect(nextSongPractice(mapped,loadSongPlan()).bpm).toBe(120)})
+it('trims a late backing start against the anchored score clock instead of shifting the next bar',()=>{const chart=newSongChart(),settings={id:chart.id,offset:1,referenceBpm:60,volume:.5,enabled:true},start=vi.fn(),source={buffer:null,playbackRate:{value:1},connect:vi.fn(),start},gain={gain:{value:0},connect:vi.fn()},context={currentTime:2.1,createBufferSource:()=>source,createGain:()=>gain,destination:{}};scheduleBackingSegment(context as unknown as AudioContext,{duration:20} as AudioBuffer,chart,0,0,2,settings);expect(start.mock.calls[0][0]).toBe(2.1);expect(start.mock.calls[0][1]).toBeCloseTo(1.1);expect(start.mock.calls[0][2]).toBeCloseTo(3.9)})
+it('provides a larger horizontally scrollable notation at elevated zoom without enlarging mobile page width',()=>{render(<ChartStaffNotation compact dark notationZoom={150} bar={four()} barNumber={1} activeStep={-1} instruments={['Snare']}/>);expect(screen.getByRole('img',{name:'Bar 1 drum notation'})).toHaveStyle({minWidth:'600px'})})
